@@ -1,13 +1,9 @@
-import { COMPONENT, GRID_COLS, GRID_ROWS, TILE_SIZE } from './config.js';
-
-const SOLID_TYPES = new Set([
-  COMPONENT.WALL,
-  COMPONENT.EMITTER,
-  COMPONENT.DETECTOR,
-]);
+import { circleCollidesWithRects, getSolidRects } from './collision.js';
+import { GRID_COLS, GRID_ROWS, TILE_SIZE } from './config.js';
 
 const SLAG_CHANNEL_HEIGHT = 7;
 const BENCH_PADDING = 3;
+const MAX_SUBSTEP_DISTANCE = 6;
 
 function normalizeAngle(angle) {
   let a = angle;
@@ -107,18 +103,31 @@ export class Player {
       this.walkPhase += dt * (4 + (speed / this.maxSpeed) * 7);
     }
 
-    const nextX = this.x + this.vx * dt;
-    if (!this.collidesAt(nextX, this.y, components, slagChannels)) {
-      this.x = nextX;
-    } else {
-      this.vx = 0;
-    }
+    const solidRects = getSolidRects(components, slagChannels);
+    const totalDx = this.vx * dt;
+    const totalDy = this.vy * dt;
+    const steps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDy) / MAX_SUBSTEP_DISTANCE));
+    const stepDx = totalDx / steps;
+    const stepDy = totalDy / steps;
 
-    const nextY = this.y + this.vy * dt;
-    if (!this.collidesAt(this.x, nextY, components, slagChannels)) {
-      this.y = nextY;
-    } else {
-      this.vy = 0;
+    for (let i = 0; i < steps; i++) {
+      if (stepDx !== 0) {
+        const nextX = this.x + stepDx;
+        if (!this.collidesAt(nextX, this.y, solidRects)) {
+          this.x = nextX;
+        } else {
+          this.vx = 0;
+        }
+      }
+
+      if (stepDy !== 0) {
+        const nextY = this.y + stepDy;
+        if (!this.collidesAt(this.x, nextY, solidRects)) {
+          this.y = nextY;
+        } else {
+          this.vy = 0;
+        }
+      }
     }
 
     this.clampToPlayableArea();
@@ -130,40 +139,13 @@ export class Player {
     return target;
   }
 
-  collidesAt(px, py, components, slagChannels = []) {
+  collidesAt(px, py, solidRects) {
     const bounds = this.getPlayableBounds();
     if (px < bounds.minX || px > bounds.maxX || py < bounds.minY || py > bounds.maxY) {
       return true;
     }
 
-    for (const item of components) {
-      if (!SOLID_TYPES.has(item.type)) continue;
-      if (this.overlapsTileBox(px, py, item.x, item.y, 8)) {
-        return true;
-      }
-    }
-
-    for (const slag of slagChannels) {
-      if (this.overlapsTileBox(px, py, slag.x, slag.y, 4)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  overlapsTileBox(px, py, tileX, tileY, inset) {
-    const left = tileX * TILE_SIZE + inset;
-    const right = (tileX + 1) * TILE_SIZE - inset;
-    const top = tileY * TILE_SIZE + inset;
-    const bottom = (tileY + 1) * TILE_SIZE - inset;
-
-    const closestX = Math.max(left, Math.min(px, right));
-    const closestY = Math.max(top, Math.min(py, bottom));
-    const dx = px - closestX;
-    const dy = py - closestY;
-
-    return dx * dx + dy * dy < this.radius * this.radius;
+    return circleCollidesWithRects(px, py, this.radius, solidRects);
   }
 
   getCurrentTile() {
