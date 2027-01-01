@@ -44,7 +44,8 @@ export class Renderer {
     selectedTool = null,
     player = null,
     slagChannels = [],
-    nearestInteractable = null
+    nearestInteractable = null,
+    puzzleState = null
   ) {
     const ctx = this.ctx;
     const w = this.canvas.width;
@@ -56,11 +57,12 @@ export class Renderer {
     this.drawMoltenSlagChannels(ctx, w, h, timeSec);
     this.drawBenchGrid(ctx, w, h);
     this.drawSlagPits(ctx, slagChannels, timeSec);
+    this.drawSyncConduits(ctx, components, puzzleState, timeSec);
     this.drawHoverReticle(ctx, hoverCell, selectedTool, components);
     this.drawBeams(ctx, simulation.segments, timeSec);
-    this.drawComponents(ctx, components, simulation, timeSec);
+    this.drawComponents(ctx, components, simulation, timeSec, puzzleState);
     if (player) {
-      this.drawInteractionPrompt(ctx, nearestInteractable, timeSec);
+      this.drawInteractionPrompt(ctx, nearestInteractable, puzzleState, timeSec);
       this.drawPlayer(ctx, player, timeSec);
     }
     this.drawEmbers(ctx, timeSec);
@@ -246,9 +248,38 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawComponents(ctx, components, simulation, timeSec) {
-    const maxIntensity = simulation.maxIntensity || 0;
+  drawSyncConduits(ctx, components, puzzleState, timeSec) {
+    if (!puzzleState || !puzzleState.synchronized) return;
+
+    const nodes = components.filter(
+      (c) => c.type === COMPONENT.RING || c.type === COMPONENT.GEAR
+    );
+    if (nodes.length < 2) return;
+
+    const pulse = 0.65 + Math.sin(timeSec * 6) * 0.25;
+    ctx.save();
+    ctx.strokeStyle = `rgba(52, 211, 153, ${pulse})`;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = -timeSec * 36;
+    ctx.shadowColor = '#34d399';
+    ctx.shadowBlur = 10;
+
+    ctx.beginPath();
+    for (let i = 0; i < nodes.length; i++) {
+      const nx = (nodes[i].x + 0.5) * TILE_SIZE;
+      const ny = (nodes[i].y + 0.5) * TILE_SIZE;
+      if (i === 0) ctx.moveTo(nx, ny);
+      else ctx.lineTo(nx, ny);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawComponents(ctx, components, simulation, timeSec, puzzleState = null) {
+    const maxIntensity = puzzleState && puzzleState.solved ? 1 : (simulation.maxIntensity || 0);
     const energizedTiles = simulation.energizedTiles || new Set();
+    const isSynced = Boolean(puzzleState && puzzleState.synchronized);
 
     for (const item of components) {
       const cx = (item.x + 0.5) * TILE_SIZE;
@@ -277,10 +308,10 @@ export class Renderer {
           this.drawWall(ctx);
           break;
         case COMPONENT.RING:
-          this.drawRing(ctx, energizedTiles.has(`${item.x},${item.y}`), timeSec);
+          this.drawRing(ctx, isSynced || energizedTiles.has(`${item.x},${item.y}`), timeSec);
           break;
         case COMPONENT.GEAR:
-          this.drawGear(ctx, item.dir, timeSec);
+          this.drawGear(ctx, item.dir, timeSec, isSynced);
           break;
       }
 
@@ -441,8 +472,9 @@ export class Renderer {
     }
   }
 
-  drawGear(ctx, dir, timeSec) {
-    const spin = (dir % 2 === 0 ? 1 : -1) * timeSec * 0.7;
+  drawGear(ctx, dir, timeSec, isSynced = false) {
+    const spinRate = isSynced ? 1.8 : 0.7;
+    const spin = (dir % 2 === 0 ? 1 : -1) * timeSec * spinRate;
     const teeth = 8;
     const outerR = 23;
     const innerR = 17;
@@ -450,9 +482,13 @@ export class Renderer {
     ctx.rotate(spin);
 
     // Gear teeth silhouette
-    ctx.fillStyle = '#b45309';
-    ctx.strokeStyle = '#fbbf24';
+    ctx.fillStyle = isSynced ? '#0f766e' : '#b45309';
+    ctx.strokeStyle = isSynced ? '#34d399' : '#fbbf24';
     ctx.lineWidth = 1.6;
+    if (isSynced) {
+      ctx.shadowColor = '#34d399';
+      ctx.shadowBlur = 10;
+    }
     ctx.beginPath();
     for (let i = 0; i < teeth; i++) {
       const a0 = (i / teeth) * Math.PI * 2;
@@ -488,36 +524,36 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawInteractionPrompt(ctx, targetItem, timeSec) {
-    if (!targetItem || targetItem.locked) return;
+  drawInteractionPrompt(ctx, targetItem, puzzleState, timeSec) {
+    if (!targetItem || (puzzleState && puzzleState.solved)) return;
 
     const px = targetItem.x * TILE_SIZE;
     const py = targetItem.y * TILE_SIZE;
-    const isPrimed = (targetItem.pressCount || 0) === 1;
+    const isActivated = Boolean(puzzleState && puzzleState.activated);
     const pulse = 0.7 + Math.sin(timeSec * 6) * 0.28;
 
     ctx.save();
-    ctx.strokeStyle = isPrimed
+    ctx.strokeStyle = isActivated
       ? `rgba(56, 189, 248, ${pulse})`
       : `rgba(255, 196, 77, ${pulse})`;
-    ctx.lineWidth = isPrimed ? 2.5 : 2;
+    ctx.lineWidth = isActivated ? 2.5 : 2;
     ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
 
     // Floating [E] interaction prompt badge
-    const label = isPrimed ? '[E] Rotate (2/2)' : '[E] Prime (1/2)';
-    const badgeWidth = isPrimed ? 98 : 94;
+    const label = isActivated ? '[E] Sync & Solve (2/2)' : '[E] Activate (1/2)';
+    const badgeWidth = isActivated ? 128 : 108;
     const badgeX = Math.max(badgeWidth / 2 + 4, Math.min(this.canvas.width - badgeWidth / 2 - 4, px + TILE_SIZE * 0.5));
     const badgeY = py < 26 ? py + TILE_SIZE + 12 : py - 10;
 
     ctx.fillStyle = 'rgba(15, 12, 10, 0.94)';
-    ctx.strokeStyle = isPrimed ? '#38bdf8' : '#ffc44d';
+    ctx.strokeStyle = isActivated ? '#38bdf8' : '#ffc44d';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(badgeX - badgeWidth / 2, badgeY - 10, badgeWidth, 20, 4);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isPrimed ? '#bae6fd' : '#ffd166';
+    ctx.fillStyle = isActivated ? '#bae6fd' : '#ffd166';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

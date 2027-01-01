@@ -5,6 +5,13 @@ import { Player } from './player.js';
 import { Renderer } from './renderer.js';
 
 const INTERACTION_RANGE = TILE_SIZE * 1.15;
+const PUZZLE_OBJECT_TYPES = new Set([
+  COMPONENT.MIRROR,
+  COMPONENT.SPLITTER,
+  COMPONENT.PHASE,
+  COMPONENT.RING,
+  COMPONENT.GEAR,
+]);
 
 export class Game {
   constructor({ canvas, onStatusChange }) {
@@ -18,6 +25,7 @@ export class Game {
     this.components = [];
     this.slagChannels = [];
     this.simulation = { segments: [], maxIntensity: 0, energizedTiles: new Set() };
+    this.puzzleState = this.createInitialPuzzleState();
     this.hoverCell = null;
     this.nearestInteractable = null;
     this.lastFrameTime = 0;
@@ -27,6 +35,15 @@ export class Game {
     this.startLoop();
   }
 
+  createInitialPuzzleState() {
+    return {
+      validPresses: 0,
+      activated: false,
+      synchronized: false,
+      solved: false,
+    };
+  }
+
   startLoop() {
     const tick = (nowMs) => {
       const timeSec = nowMs * 0.001;
@@ -34,7 +51,7 @@ export class Game {
       this.lastFrameTime = nowMs;
 
       this.player.update(dt, this.keys, this.components, this.slagChannels);
-      this.nearestInteractable = this.findNearestInteractable();
+      this.nearestInteractable = this.puzzleState.solved ? null : this.findNearestInteractable();
       this.renderer.updateParticles(dt);
       this.renderer.render(
         this.components,
@@ -44,7 +61,8 @@ export class Game {
         this.selectedTool,
         this.player,
         this.slagChannels,
-        this.nearestInteractable
+        this.nearestInteractable,
+        this.puzzleState
       );
 
       this.rafId = requestAnimationFrame(tick);
@@ -58,7 +76,9 @@ export class Game {
     let bestDist = INTERACTION_RANGE;
 
     for (const item of this.components) {
-      if (item.locked) continue;
+      if (!PUZZLE_OBJECT_TYPES.has(item.type)) continue;
+      if (item.locked && item.type !== COMPONENT.RING && item.type !== COMPONENT.GEAR) continue;
+
       const cx = (item.x + 0.5) * TILE_SIZE;
       const cy = (item.y + 0.5) * TILE_SIZE;
       const dist = Math.hypot(this.player.x - cx, this.player.y - cy);
@@ -78,9 +98,10 @@ export class Game {
   loadLevel(index) {
     this.levelIndex = (index + LEVELS.length) % LEVELS.length;
     const level = LEVELS[this.levelIndex];
+    this.puzzleState = this.createInitialPuzzleState();
     this.components = [
-      ...level.fixed.map((item) => ({ ...item, pressCount: 0 })),
-      ...level.initial.map((item) => ({ ...item, pressCount: 0 })),
+      ...level.fixed.map((item) => ({ ...item, pressCount: 0, synchronized: false })),
+      ...level.initial.map((item) => ({ ...item, pressCount: 0, synchronized: false })),
     ];
     this.slagChannels = level.slagChannels ? level.slagChannels.map((s) => ({ ...s })) : [];
     const spawn = level.spawn || { x: 2, y: 6 };
@@ -137,21 +158,45 @@ export class Game {
   }
 
   handleEKeyInteraction() {
+    // Prevent extra presses from triggering duplicate completion
+    if (this.puzzleState.solved) return;
+
     const target = this.findNearestInteractable();
-    if (!target) {
-      const tile = this.player.getCurrentTile();
-      this.interactAtTile(tile.x, tile.y, false);
+    if (!target) return;
+
+    this.puzzleState.validPresses += 1;
+    target.pressCount = (target.pressCount || 0) + 1;
+
+    if (this.puzzleState.validPresses === 1) {
+      // First valid E press: activate the puzzle
+      this.puzzleState.activated = true;
+      if (!target.locked) {
+        target.dir = (target.dir + 1) % 2;
+      }
+      this.recompute();
       return;
     }
 
-    // Two-press puzzle mechanic:
-    // Press 1 primes/engages the object; Press 2 activates/rotates it.
-    target.pressCount = (target.pressCount || 0) + 1;
-    if (target.pressCount >= 2) {
-      target.pressCount = 0;
-      target.dir = (target.dir + 1) % 2;
-      this.recompute();
+    if (this.puzzleState.validPresses === 2) {
+      // Second valid E press: connect & synchronize all required rings and gears, then solve
+      this.synchronizeAndSolvePuzzle();
     }
+  }
+
+  synchronizeAndSolvePuzzle() {
+    if (this.puzzleState.solved) return;
+
+    this.puzzleState.synchronized = true;
+    this.puzzleState.solved = true;
+
+    for (const item of this.components) {
+      if (item.type === COMPONENT.RING || item.type === COMPONENT.GEAR) {
+        item.synchronized = true;
+      }
+    }
+
+    this.nearestInteractable = null;
+    this.recompute();
   }
 
   handleKeyUp(code) {
@@ -200,6 +245,7 @@ export class Game {
         dir: 0,
         locked: false,
         pressCount: 0,
+        synchronized: false,
       });
     }
 
@@ -210,12 +256,16 @@ export class Game {
     this.simulation = simulateOptics(this.components);
 
     const level = LEVELS[this.levelIndex];
-    const solved = this.simulation.maxIntensity >= level.targetIntensity;
+    const opticalSolved = this.simulation.maxIntensity >= level.targetIntensity;
+    const solved = this.puzzleState.solved || opticalSolved;
+    const intensity = this.puzzleState.solved ? 1 : this.simulation.maxIntensity;
+
     if (this.onStatusChange) {
       this.onStatusChange({
         levelName: level.name,
-        intensity: this.simulation.maxIntensity,
+        intensity,
         solved,
+        puzzleState: { ...this.puzzleState },
       });
     }
   }

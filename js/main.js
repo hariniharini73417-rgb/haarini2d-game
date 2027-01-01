@@ -8,14 +8,19 @@ const toolButtons = document.querySelectorAll('.tool-btn');
 
 const game = new Game({
   canvas,
-  onStatusChange: ({ levelName, intensity, solved }) => {
+  onStatusChange: ({ levelName, intensity, solved, puzzleState }) => {
     levelNameEl.textContent = levelName;
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
     detectorStatusEl.className = `stat-value ${solved ? 'status-pass' : 'status-idle'}`;
 
     if (solved) {
-      statusBannerEl.textContent = 'Constructive Interference Achieved!';
+      statusBannerEl.textContent = puzzleState && puzzleState.synchronized
+        ? 'Rings & Gears Synchronized — Puzzle Solved!'
+        : 'Constructive Interference Achieved!';
+      statusBannerEl.hidden = false;
+    } else if (puzzleState && puzzleState.activated) {
+      statusBannerEl.textContent = 'Puzzle Activated — Press E at next object to sync (1/2)';
       statusBannerEl.hidden = false;
     } else {
       statusBannerEl.hidden = true;
