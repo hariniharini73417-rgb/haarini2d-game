@@ -8,7 +8,7 @@ const toolButtons = document.querySelectorAll('.tool-btn');
 
 const game = new Game({
   canvas,
-  onStatusChange: ({ levelName, intensity, solved, puzzleState }) => {
+  onStatusChange: ({ levelName, story, intensity, solved, puzzleState }) => {
     levelNameEl.textContent = levelName;
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
@@ -21,6 +21,9 @@ const game = new Game({
       statusBannerEl.hidden = false;
     } else if (puzzleState && puzzleState.activated) {
       statusBannerEl.textContent = 'Puzzle Activated — Press E at next object to sync (1/2)';
+      statusBannerEl.hidden = false;
+    } else if (story) {
+      statusBannerEl.textContent = story;
       statusBannerEl.hidden = false;
     } else {
       statusBannerEl.hidden = true;

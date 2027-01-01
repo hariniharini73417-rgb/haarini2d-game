@@ -314,7 +314,7 @@ export class Renderer {
           this.drawGear(ctx, item.dir, timeSec, isSynced);
           break;
         case COMPONENT.INTERACTION_BOX:
-          this.drawInteractionBox(ctx, puzzleState, timeSec);
+          this.drawInteractionBox(ctx, puzzleState, timeSec, item.hasPuzzleSymbol);
           break;
       }
 
@@ -527,7 +527,7 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawInteractionBox(ctx, puzzleState, timeSec) {
+  drawInteractionBox(ctx, puzzleState, timeSec, hasPuzzleSymbol = false) {
     const isActivated = Boolean(puzzleState && puzzleState.activated);
     const isSolved = Boolean(puzzleState && puzzleState.solved);
     const pulse = 0.75 + Math.sin(timeSec * 5) * 0.25;
@@ -537,20 +537,37 @@ export class Renderer {
     // Industrial control console housing
     ctx.fillStyle = '#1f1916';
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.2;
-    if (isActivated || isSolved) {
+    ctx.lineWidth = 2.4;
+    if (isActivated || isSolved || hasPuzzleSymbol) {
       ctx.shadowColor = accent;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = hasPuzzleSymbol ? 14 : 10;
     }
     ctx.beginPath();
-    ctx.roundRect(-20, -20, 40, 40, 6);
+    ctx.roundRect(-21, -21, 42, 42, 6);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
 
     // Inner control panel plate
     ctx.fillStyle = '#2d241f';
-    ctx.fillRect(-13, -13, 26, 26);
+    ctx.fillRect(-14, -14, 28, 28);
+
+    if (hasPuzzleSymbol) {
+      // Clearly visible interlocking interferometer puzzle symbol (Φ)
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 1, 7.5, 0, Math.PI * 2);
+      ctx.moveTo(0, -9.5);
+      ctx.lineTo(0, 11.5);
+      ctx.stroke();
+
+      ctx.fillStyle = isSolved ? '#34d399' : '#ffd166';
+      ctx.beginPath();
+      ctx.arc(0, 1, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
 
     // Two-stage indicator LEDs (1/2 and 2/2)
     ctx.fillStyle = isActivated || isSolved ? `rgba(56, 189, 248, ${pulse})` : '#473a32';

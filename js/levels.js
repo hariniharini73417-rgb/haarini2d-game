@@ -36,6 +36,7 @@ export const LEVELS = [
   {
     id: 2,
     name: '02 — Crucible Split',
+    story: 'Twin-arm interferometer core unstable. Engage the central puzzle console to phase-lock both rings.',
     targetIntensity: 0.95,
     spawn: { x: 1, y: 6 },
     slagChannels: [
@@ -47,16 +48,17 @@ export const LEVELS = [
     fixed: [
       { x: 1, y: 4, type: COMPONENT.EMITTER, dir: DIR.RIGHT, locked: true },
       { x: 10, y: 4, type: COMPONENT.DETECTOR, dir: DIR.LEFT, locked: true },
-      // Central furnace core & side baffles
-      { x: 5, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
-      { x: 6, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
+      // Side baffles & foundry obstacles preserving central chamber
       { x: 2, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
-      // Puzzle rings & foundry gears
+      { x: 4, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
+      { x: 7, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
+      // Puzzle rings, foundry gears & exact-center interaction box (384, 256)
       { x: 6, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
-      { x: 6, y: 4, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 6, y: 5, type: COMPONENT.RING, dir: 0, locked: true },
       { x: 2, y: 6, type: COMPONENT.GEAR, dir: 0, locked: true },
       { x: 9, y: 6, type: COMPONENT.GEAR, dir: 1, locked: true },
+      { x: 5.5, y: 3.5, type: COMPONENT.INTERACTION_BOX, dir: 0, locked: true, hasPuzzleSymbol: true },
     ],
     initial: [
       { x: 3, y: 4, type: COMPONENT.SPLITTER, dir: 0, locked: false },

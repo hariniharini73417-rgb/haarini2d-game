@@ -271,6 +271,7 @@ export class Game {
     if (this.onStatusChange) {
       this.onStatusChange({
         levelName: level.name,
+        story: level.story || '',
         intensity,
         solved,
         puzzleState: { ...this.puzzleState },
