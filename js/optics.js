@@ -54,6 +54,7 @@ export function simulateOptics(components) {
   }
 
   const segments = [];
+  const energizedTiles = new Set();
   // Map<detectorKey, Array<{ re: number, im: number }>>
   const detectorPhasors = new Map();
   for (const d of detectors) {
@@ -112,6 +113,19 @@ export function simulateOptics(components) {
     switch (cell.type) {
       case COMPONENT.WALL:
       case COMPONENT.EMITTER:
+      case COMPONENT.GEAR:
+        break;
+
+      case COMPONENT.RING:
+        energizedTiles.add(keyFor(nx, ny));
+        queue.push({
+          x: nx,
+          y: ny,
+          dir: ray.dir,
+          amp: ray.amp,
+          phase: ray.phase,
+          steps: ray.steps + 1,
+        });
         break;
 
       case COMPONENT.DETECTOR: {
@@ -188,6 +202,7 @@ export function simulateOptics(components) {
 
   return {
     segments,
+    energizedTiles,
     maxIntensity: Math.min(1, maxIntensity),
   };
 }

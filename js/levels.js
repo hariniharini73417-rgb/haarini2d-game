@@ -23,6 +23,9 @@ export const LEVELS = [
       { x: 7, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 8, y: 4, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 8, y: 5, type: COMPONENT.WALL, dir: 0, locked: true },
+      // Puzzle rings & foundry gears
+      { x: 6, y: 2, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 6, y: 5, type: COMPONENT.GEAR, dir: 0, locked: true },
     ],
     initial: [
       { x: 3, y: 4, type: COMPONENT.MIRROR, dir: 1, locked: false },
@@ -48,6 +51,11 @@ export const LEVELS = [
       { x: 6, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 2, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
+      // Puzzle rings & foundry gears
+      { x: 6, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 6, y: 4, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 2, y: 6, type: COMPONENT.GEAR, dir: 0, locked: true },
+      { x: 9, y: 6, type: COMPONENT.GEAR, dir: 1, locked: true },
     ],
     initial: [
       { x: 3, y: 4, type: COMPONENT.SPLITTER, dir: 0, locked: false },
@@ -79,6 +87,11 @@ export const LEVELS = [
       { x: 7, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 4, type: COMPONENT.WALL, dir: 0, locked: true },
+      // Puzzle rings & foundry gears
+      { x: 5, y: 3, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 8, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
+      { x: 2, y: 4, type: COMPONENT.GEAR, dir: 0, locked: true },
+      { x: 8, y: 5, type: COMPONENT.GEAR, dir: 1, locked: true },
     ],
     initial: [
       { x: 5, y: 6, type: COMPONENT.MIRROR, dir: 1, locked: false },

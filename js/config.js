@@ -23,6 +23,8 @@ export const COMPONENT = Object.freeze({
   SPLITTER: 'splitter',
   PHASE: 'phase',
   WALL: 'wall',
+  RING: 'ring',
+  GEAR: 'gear',
 });
 
 export const MAX_BEAM_STEPS = 128;

@@ -4,6 +4,7 @@ const SOLID_INSETS = Object.freeze({
   [COMPONENT.WALL]: 2,
   [COMPONENT.EMITTER]: 6,
   [COMPONENT.DETECTOR]: 4,
+  [COMPONENT.GEAR]: 4,
 });
 
 export function isSolidComponent(component) {

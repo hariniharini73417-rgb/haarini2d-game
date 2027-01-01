@@ -49,8 +49,9 @@ export class Renderer {
     this.drawSlagPits(ctx, slagChannels, timeSec);
     this.drawHoverReticle(ctx, hoverCell, selectedTool, components);
     this.drawBeams(ctx, simulation.segments, timeSec);
-    this.drawComponents(ctx, components, simulation.maxIntensity, timeSec);
+    this.drawComponents(ctx, components, simulation, timeSec);
     if (player) {
+      this.drawInteractionPrompt(ctx, player, components, timeSec);
       this.drawPlayer(ctx, player, timeSec);
     }
     this.drawEmbers(ctx, timeSec);
@@ -236,7 +237,10 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawComponents(ctx, components, maxIntensity, timeSec) {
+  drawComponents(ctx, components, simulation, timeSec) {
+    const maxIntensity = simulation.maxIntensity || 0;
+    const energizedTiles = simulation.energizedTiles || new Set();
+
     for (const item of components) {
       const cx = (item.x + 0.5) * TILE_SIZE;
       const cy = (item.y + 0.5) * TILE_SIZE;
@@ -262,6 +266,12 @@ export class Renderer {
           break;
         case COMPONENT.WALL:
           this.drawWall(ctx);
+          break;
+        case COMPONENT.RING:
+          this.drawRing(ctx, energizedTiles.has(`${item.x},${item.y}`), timeSec);
+          break;
+        case COMPONENT.GEAR:
+          this.drawGear(ctx, item.dir, timeSec);
           break;
       }
 
@@ -383,6 +393,123 @@ export class Renderer {
     ctx.moveTo(18, -18);
     ctx.lineTo(-18, 18);
     ctx.stroke();
+  }
+
+  drawRing(ctx, energized, timeSec) {
+    const pulse = 0.8 + Math.sin(timeSec * 4) * 0.2;
+
+    // Outer brass containment ring
+    ctx.strokeStyle = energized ? '#38bdf8' : '#f59e0b';
+    ctx.lineWidth = 3.5;
+    if (energized) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner resonance ring
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = energized
+      ? `rgba(125, 211, 252, ${pulse})`
+      : 'rgba(255, 196, 77, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rotating alignment ticks
+    ctx.rotate(timeSec * (energized ? 1.4 : 0.4));
+    ctx.strokeStyle = energized ? '#e0f2fe' : '#fbbf24';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(22, 0);
+      ctx.stroke();
+    }
+  }
+
+  drawGear(ctx, dir, timeSec) {
+    const spin = (dir % 2 === 0 ? 1 : -1) * timeSec * 0.7;
+    const teeth = 8;
+    const outerR = 23;
+    const innerR = 17;
+
+    ctx.rotate(spin);
+
+    // Gear teeth silhouette
+    ctx.fillStyle = '#b45309';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i / teeth) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / teeth) * 0.45;
+      const a2 = a0 + (Math.PI / teeth) * 1.0;
+      const a3 = a0 + (Math.PI / teeth) * 1.45;
+
+      if (i === 0) {
+        ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      } else {
+        ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      }
+      ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner steel hub
+    ctx.fillStyle = '#29211d';
+    ctx.strokeStyle = '#a68b78';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawInteractionPrompt(ctx, player, components, timeSec) {
+    const tile = player.getCurrentTile();
+    const item = components.find((c) => c.x === tile.x && c.y === tile.y);
+    if (!item || item.locked) return;
+
+    const px = tile.x * TILE_SIZE;
+    const py = tile.y * TILE_SIZE;
+    const pulse = 0.65 + Math.sin(timeSec * 5) * 0.3;
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 196, 77, ${pulse})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+
+    // Floating [E] interaction badge
+    const badgeX = px + TILE_SIZE * 0.5;
+    const badgeY = py - 8;
+    ctx.fillStyle = 'rgba(17, 13, 11, 0.9)';
+    ctx.strokeStyle = '#ffc44d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(badgeX - 18, badgeY - 9, 36, 18, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('E / ␣', badgeX, badgeY + 0.5);
+    ctx.restore();
   }
 
   drawEmbers(ctx, timeSec) {
