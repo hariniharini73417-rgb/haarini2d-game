@@ -4,6 +4,8 @@ import { simulateOptics } from './optics.js';
 import { Player } from './player.js';
 import { Renderer } from './renderer.js';
 
+const INTERACTION_RANGE = TILE_SIZE * 1.15;
+
 export class Game {
   constructor({ canvas, onStatusChange }) {
     this.canvas = canvas;
@@ -15,8 +17,9 @@ export class Game {
     this.selectedTool = COMPONENT.MIRROR;
     this.components = [];
     this.slagChannels = [];
-    this.simulation = { segments: [], maxIntensity: 0 };
+    this.simulation = { segments: [], maxIntensity: 0, energizedTiles: new Set() };
     this.hoverCell = null;
+    this.nearestInteractable = null;
     this.lastFrameTime = 0;
     this.rafId = null;
 
@@ -31,6 +34,7 @@ export class Game {
       this.lastFrameTime = nowMs;
 
       this.player.update(dt, this.keys, this.components, this.slagChannels);
+      this.nearestInteractable = this.findNearestInteractable();
       this.renderer.updateParticles(dt);
       this.renderer.render(
         this.components,
@@ -39,13 +43,32 @@ export class Game {
         this.hoverCell,
         this.selectedTool,
         this.player,
-        this.slagChannels
+        this.slagChannels,
+        this.nearestInteractable
       );
 
       this.rafId = requestAnimationFrame(tick);
     };
 
     this.rafId = requestAnimationFrame(tick);
+  }
+
+  findNearestInteractable() {
+    let best = null;
+    let bestDist = INTERACTION_RANGE;
+
+    for (const item of this.components) {
+      if (item.locked) continue;
+      const cx = (item.x + 0.5) * TILE_SIZE;
+      const cy = (item.y + 0.5) * TILE_SIZE;
+      const dist = Math.hypot(this.player.x - cx, this.player.y - cy);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = item;
+      }
+    }
+
+    return best;
   }
 
   setTool(tool) {
@@ -56,12 +79,13 @@ export class Game {
     this.levelIndex = (index + LEVELS.length) % LEVELS.length;
     const level = LEVELS[this.levelIndex];
     this.components = [
-      ...level.fixed.map((item) => ({ ...item })),
-      ...level.initial.map((item) => ({ ...item })),
+      ...level.fixed.map((item) => ({ ...item, pressCount: 0 })),
+      ...level.initial.map((item) => ({ ...item, pressCount: 0 })),
     ];
     this.slagChannels = level.slagChannels ? level.slagChannels.map((s) => ({ ...s })) : [];
     const spawn = level.spawn || { x: 2, y: 6 };
     this.player.setTilePosition(spawn.x, spawn.y);
+    this.nearestInteractable = this.findNearestInteractable();
     this.recompute();
   }
 
@@ -100,11 +124,33 @@ export class Game {
     this.hoverCell = null;
   }
 
-  handleKeyDown(code) {
+  handleKeyDown(code, isRepeat = false) {
     this.keys.add(code);
-    if (code === 'Space' || code === 'KeyE') {
+    if (isRepeat) return;
+
+    if (code === 'KeyE') {
+      this.handleEKeyInteraction();
+    } else if (code === 'Space') {
       const tile = this.player.getCurrentTile();
       this.interactAtTile(tile.x, tile.y, false);
+    }
+  }
+
+  handleEKeyInteraction() {
+    const target = this.findNearestInteractable();
+    if (!target) {
+      const tile = this.player.getCurrentTile();
+      this.interactAtTile(tile.x, tile.y, false);
+      return;
+    }
+
+    // Two-press puzzle mechanic:
+    // Press 1 primes/engages the object; Press 2 activates/rotates it.
+    target.pressCount = (target.pressCount || 0) + 1;
+    if (target.pressCount >= 2) {
+      target.pressCount = 0;
+      target.dir = (target.dir + 1) % 2;
+      this.recompute();
     }
   }
 
@@ -140,9 +186,11 @@ export class Game {
     if (existing) {
       if (existing.type === this.selectedTool) {
         existing.dir = (existing.dir + 1) % 2;
+        existing.pressCount = 0;
       } else {
         existing.type = this.selectedTool;
         existing.dir = 0;
+        existing.pressCount = 0;
       }
     } else {
       this.components.push({
@@ -151,6 +199,7 @@ export class Game {
         type: this.selectedTool,
         dir: 0,
         locked: false,
+        pressCount: 0,
       });
     }
 

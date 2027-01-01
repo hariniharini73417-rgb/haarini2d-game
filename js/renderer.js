@@ -36,7 +36,16 @@ export class Renderer {
     }
   }
 
-  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null, player = null, slagChannels = []) {
+  render(
+    components,
+    simulation,
+    timeSec = 0,
+    hoverCell = null,
+    selectedTool = null,
+    player = null,
+    slagChannels = [],
+    nearestInteractable = null
+  ) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -51,7 +60,7 @@ export class Renderer {
     this.drawBeams(ctx, simulation.segments, timeSec);
     this.drawComponents(ctx, components, simulation, timeSec);
     if (player) {
-      this.drawInteractionPrompt(ctx, player, components, timeSec);
+      this.drawInteractionPrompt(ctx, nearestInteractable, timeSec);
       this.drawPlayer(ctx, player, timeSec);
     }
     this.drawEmbers(ctx, timeSec);
@@ -479,36 +488,40 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawInteractionPrompt(ctx, player, components, timeSec) {
-    const tile = player.getCurrentTile();
-    const item = components.find((c) => c.x === tile.x && c.y === tile.y);
-    if (!item || item.locked) return;
+  drawInteractionPrompt(ctx, targetItem, timeSec) {
+    if (!targetItem || targetItem.locked) return;
 
-    const px = tile.x * TILE_SIZE;
-    const py = tile.y * TILE_SIZE;
-    const pulse = 0.65 + Math.sin(timeSec * 5) * 0.3;
+    const px = targetItem.x * TILE_SIZE;
+    const py = targetItem.y * TILE_SIZE;
+    const isPrimed = (targetItem.pressCount || 0) === 1;
+    const pulse = 0.7 + Math.sin(timeSec * 6) * 0.28;
 
     ctx.save();
-    ctx.strokeStyle = `rgba(255, 196, 77, ${pulse})`;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isPrimed
+      ? `rgba(56, 189, 248, ${pulse})`
+      : `rgba(255, 196, 77, ${pulse})`;
+    ctx.lineWidth = isPrimed ? 2.5 : 2;
     ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
 
-    // Floating [E] interaction badge
-    const badgeX = px + TILE_SIZE * 0.5;
-    const badgeY = py - 8;
-    ctx.fillStyle = 'rgba(17, 13, 11, 0.9)';
-    ctx.strokeStyle = '#ffc44d';
+    // Floating [E] interaction prompt badge
+    const label = isPrimed ? '[E] Rotate (2/2)' : '[E] Prime (1/2)';
+    const badgeWidth = isPrimed ? 98 : 94;
+    const badgeX = Math.max(badgeWidth / 2 + 4, Math.min(this.canvas.width - badgeWidth / 2 - 4, px + TILE_SIZE * 0.5));
+    const badgeY = py < 26 ? py + TILE_SIZE + 12 : py - 10;
+
+    ctx.fillStyle = 'rgba(15, 12, 10, 0.94)';
+    ctx.strokeStyle = isPrimed ? '#38bdf8' : '#ffc44d';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(badgeX - 18, badgeY - 9, 36, 18, 4);
+    ctx.roundRect(badgeX - badgeWidth / 2, badgeY - 10, badgeWidth, 20, 4);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#ffd166';
+    ctx.fillStyle = isPrimed ? '#bae6fd' : '#ffd166';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('E / ␣', badgeX, badgeY + 0.5);
+    ctx.fillText(label, badgeX, badgeY + 0.5);
     ctx.restore();
   }
 

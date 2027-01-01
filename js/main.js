@@ -70,7 +70,7 @@ window.addEventListener('keydown', (event) => {
   if (MOVEMENT_CODES.has(event.code)) {
     event.preventDefault();
   }
-  game.handleKeyDown(event.code);
+  game.handleKeyDown(event.code, event.repeat);
 });
 
 window.addEventListener('keyup', (event) => {
