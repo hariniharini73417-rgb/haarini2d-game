@@ -254,9 +254,11 @@ export class Renderer {
     const nodes = components.filter(
       (c) => c.type === COMPONENT.RING || c.type === COMPONENT.GEAR
     );
-    if (nodes.length < 2) return;
+    if (nodes.length === 0) return;
 
+    const hub = components.find((c) => c.type === COMPONENT.INTERACTION_BOX);
     const pulse = 0.65 + Math.sin(timeSec * 6) * 0.25;
+
     ctx.save();
     ctx.strokeStyle = `rgba(52, 211, 153, ${pulse})`;
     ctx.lineWidth = 2.5;
@@ -266,11 +268,20 @@ export class Renderer {
     ctx.shadowBlur = 10;
 
     ctx.beginPath();
-    for (let i = 0; i < nodes.length; i++) {
-      const nx = (nodes[i].x + 0.5) * TILE_SIZE;
-      const ny = (nodes[i].y + 0.5) * TILE_SIZE;
-      if (i === 0) ctx.moveTo(nx, ny);
-      else ctx.lineTo(nx, ny);
+    if (hub) {
+      const hx = (hub.x + 0.5) * TILE_SIZE;
+      const hy = (hub.y + 0.5) * TILE_SIZE;
+      for (const node of nodes) {
+        ctx.moveTo(hx, hy);
+        ctx.lineTo((node.x + 0.5) * TILE_SIZE, (node.y + 0.5) * TILE_SIZE);
+      }
+    } else if (nodes.length >= 2) {
+      for (let i = 0; i < nodes.length; i++) {
+        const nx = (nodes[i].x + 0.5) * TILE_SIZE;
+        const ny = (nodes[i].y + 0.5) * TILE_SIZE;
+        if (i === 0) ctx.moveTo(nx, ny);
+        else ctx.lineTo(nx, ny);
+      }
     }
     ctx.stroke();
     ctx.restore();

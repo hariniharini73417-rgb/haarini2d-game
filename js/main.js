@@ -16,11 +16,11 @@ const game = new Game({
 
     if (solved) {
       statusBannerEl.textContent = puzzleState && puzzleState.synchronized
-        ? 'Rings & Gears Synchronized — Puzzle Solved!'
+        ? 'Rings & Gears Synchronized — Level Complete!'
         : 'Constructive Interference Achieved!';
       statusBannerEl.hidden = false;
     } else if (puzzleState && puzzleState.activated) {
-      statusBannerEl.textContent = 'Puzzle Activated — Press E at next object to sync (1/2)';
+      statusBannerEl.textContent = 'Central Puzzle Activated — Press E again to sync rings & gears (1/2)';
       statusBannerEl.hidden = false;
     } else if (story) {
       statusBannerEl.textContent = story;

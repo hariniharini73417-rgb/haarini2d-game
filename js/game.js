@@ -91,6 +91,10 @@ export class Game {
       const cy = (item.y + 0.5) * TILE_SIZE;
       const dist = Math.hypot(this.player.x - cx, this.player.y - cy);
       if (dist <= bestDist) {
+        // Prioritize the central/level interaction box when within range
+        if (item.type === COMPONENT.INTERACTION_BOX) {
+          return item;
+        }
         bestDist = dist;
         best = item;
       }
