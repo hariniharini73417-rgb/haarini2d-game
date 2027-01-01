@@ -36,7 +36,7 @@ export class Renderer {
     }
   }
 
-  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null) {
+  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null, player = null) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -49,6 +49,9 @@ export class Renderer {
     this.drawHoverReticle(ctx, hoverCell, selectedTool, components);
     this.drawBeams(ctx, simulation.segments, timeSec);
     this.drawComponents(ctx, components, simulation.maxIntensity, timeSec);
+    if (player) {
+      this.drawPlayer(ctx, player, timeSec);
+    }
     this.drawEmbers(ctx, timeSec);
     this.drawVignetteAndFrame(ctx, w, h);
   }
@@ -347,6 +350,54 @@ export class Renderer {
       ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, player, timeSec) {
+    const bob = player.isMoving ? Math.sin(player.walkPhase) * 1.6 : 0;
+    const visorPulse = 0.85 + Math.sin(timeSec * 4.5) * 0.15;
+
+    ctx.save();
+    ctx.translate(player.x, player.y + bob);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 12 - bob, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(player.facingAngle);
+
+    // Heat-shielded foundry shoulders / suit
+    ctx.fillStyle = '#2d2521';
+    ctx.strokeStyle = '#8b6f5c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-11, -13, 22, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Copper backpack / regulator pack
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-13, -7, 5, 14);
+
+    // Foundry helmet
+    ctx.fillStyle = '#3f342e';
+    ctx.strokeStyle = '#a68b78';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(2, 0, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing amber visor facing forward
+    ctx.fillStyle = `rgba(255, 180, 56, ${visorPulse})`;
+    ctx.shadowColor = '#ff9e2c';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(6.5, 0, 4.2, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.fill();
+
     ctx.restore();
   }
 

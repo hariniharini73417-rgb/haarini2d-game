@@ -53,3 +53,26 @@ canvas.addEventListener('contextmenu', (event) => {
 document.getElementById('btn-reset').addEventListener('click', () => game.resetLevel());
 document.getElementById('btn-prev-level').addEventListener('click', () => game.prevLevel());
 document.getElementById('btn-next-level').addEventListener('click', () => game.nextLevel());
+
+const MOVEMENT_CODES = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Space',
+]);
+
+window.addEventListener('keydown', (event) => {
+  if (MOVEMENT_CODES.has(event.code)) {
+    event.preventDefault();
+  }
+  game.handleKeyDown(event.code);
+});
+
+window.addEventListener('keyup', (event) => {
+  game.handleKeyUp(event.code);
+});

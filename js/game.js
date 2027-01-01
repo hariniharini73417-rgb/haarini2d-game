@@ -1,6 +1,7 @@
 import { COMPONENT, GRID_COLS, GRID_ROWS, TILE_SIZE } from './config.js';
 import { LEVELS } from './levels.js';
 import { simulateOptics } from './optics.js';
+import { Player } from './player.js';
 import { Renderer } from './renderer.js';
 
 export class Game {
@@ -8,6 +9,8 @@ export class Game {
     this.canvas = canvas;
     this.onStatusChange = onStatusChange;
     this.renderer = new Renderer(canvas);
+    this.player = new Player(2, 6);
+    this.keys = new Set();
     this.levelIndex = 0;
     this.selectedTool = COMPONENT.MIRROR;
     this.components = [];
@@ -26,13 +29,15 @@ export class Game {
       const dt = this.lastFrameTime ? Math.min(0.05, (nowMs - this.lastFrameTime) * 0.001) : 0.016;
       this.lastFrameTime = nowMs;
 
+      this.player.update(dt, this.keys, this.components);
       this.renderer.updateParticles(dt);
       this.renderer.render(
         this.components,
         this.simulation,
         timeSec,
         this.hoverCell,
-        this.selectedTool
+        this.selectedTool,
+        this.player
       );
 
       this.rafId = requestAnimationFrame(tick);
@@ -52,6 +57,7 @@ export class Game {
       ...level.fixed.map((item) => ({ ...item })),
       ...level.initial.map((item) => ({ ...item })),
     ];
+    this.player.setTilePosition(2, 6);
     this.recompute();
   }
 
@@ -90,9 +96,24 @@ export class Game {
     this.hoverCell = null;
   }
 
+  handleKeyDown(code) {
+    this.keys.add(code);
+    if (code === 'Space' || code === 'KeyE') {
+      const tile = this.player.getCurrentTile();
+      this.interactAtTile(tile.x, tile.y, false);
+    }
+  }
+
+  handleKeyUp(code) {
+    this.keys.delete(code);
+  }
+
   handleCanvasClick(clientX, clientY, isRightClick = false) {
     const { x: gx, y: gy } = this.screenToGrid(clientX, clientY);
+    this.interactAtTile(gx, gy, isRightClick);
+  }
 
+  interactAtTile(gx, gy, isRightClick = false) {
     if (gx < 0 || gx >= GRID_COLS || gy < 0 || gy >= GRID_ROWS) return;
 
     const existingIdx = this.components.findIndex((c) => c.x === gx && c.y === gy);
