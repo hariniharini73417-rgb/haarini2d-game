@@ -14,6 +14,7 @@ export class Game {
     this.levelIndex = 0;
     this.selectedTool = COMPONENT.MIRROR;
     this.components = [];
+    this.slagChannels = [];
     this.simulation = { segments: [], maxIntensity: 0 };
     this.hoverCell = null;
     this.lastFrameTime = 0;
@@ -29,7 +30,7 @@ export class Game {
       const dt = this.lastFrameTime ? Math.min(0.05, (nowMs - this.lastFrameTime) * 0.001) : 0.016;
       this.lastFrameTime = nowMs;
 
-      this.player.update(dt, this.keys, this.components);
+      this.player.update(dt, this.keys, this.components, this.slagChannels);
       this.renderer.updateParticles(dt);
       this.renderer.render(
         this.components,
@@ -37,7 +38,8 @@ export class Game {
         timeSec,
         this.hoverCell,
         this.selectedTool,
-        this.player
+        this.player,
+        this.slagChannels
       );
 
       this.rafId = requestAnimationFrame(tick);
@@ -57,7 +59,9 @@ export class Game {
       ...level.fixed.map((item) => ({ ...item })),
       ...level.initial.map((item) => ({ ...item })),
     ];
-    this.player.setTilePosition(2, 6);
+    this.slagChannels = level.slagChannels ? level.slagChannels.map((s) => ({ ...s })) : [];
+    const spawn = level.spawn || { x: 2, y: 6 };
+    this.player.setTilePosition(spawn.x, spawn.y);
     this.recompute();
   }
 

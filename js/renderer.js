@@ -36,7 +36,7 @@ export class Renderer {
     }
   }
 
-  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null, player = null) {
+  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null, player = null, slagChannels = []) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -46,6 +46,7 @@ export class Renderer {
     this.drawFoundryBackdrop(ctx, w, h, timeSec);
     this.drawMoltenSlagChannels(ctx, w, h, timeSec);
     this.drawBenchGrid(ctx, w, h);
+    this.drawSlagPits(ctx, slagChannels, timeSec);
     this.drawHoverReticle(ctx, hoverCell, selectedTool, components);
     this.drawBeams(ctx, simulation.segments, timeSec);
     this.drawComponents(ctx, components, simulation.maxIntensity, timeSec);
@@ -130,6 +131,49 @@ export class Renderer {
         ctx.fill();
       }
     }
+  }
+
+  drawSlagPits(ctx, slagChannels, timeSec) {
+    if (!slagChannels || slagChannels.length === 0) return;
+
+    const pulse = 0.75 + Math.sin(timeSec * 2.4) * 0.2;
+    ctx.save();
+
+    for (const slag of slagChannels) {
+      const px = slag.x * TILE_SIZE;
+      const py = slag.y * TILE_SIZE;
+      const pad = 4;
+      const size = TILE_SIZE - pad * 2;
+
+      // Recessed molten slag glow
+      const grad = ctx.createRadialGradient(
+        px + TILE_SIZE * 0.5,
+        py + TILE_SIZE * 0.5,
+        4,
+        px + TILE_SIZE * 0.5,
+        py + TILE_SIZE * 0.5,
+        TILE_SIZE * 0.65
+      );
+      grad.addColorStop(0, `rgba(255, 196, 77, ${0.72 * pulse})`);
+      grad.addColorStop(0.55, `rgba(255, 107, 26, ${0.58 * pulse})`);
+      grad.addColorStop(1, 'rgba(120, 28, 6, 0.75)');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(px + pad, py + pad, size, size);
+
+      // Protective iron grate bars
+      ctx.fillStyle = 'rgba(20, 15, 13, 0.78)';
+      for (let gx = px + pad + 6; gx < px + TILE_SIZE - pad; gx += 12) {
+        ctx.fillRect(gx, py + pad, 4, size);
+      }
+
+      // Caution iron rim
+      ctx.strokeStyle = '#524036';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + pad, py + pad, size, size);
+    }
+
+    ctx.restore();
   }
 
   drawHoverReticle(ctx, hoverCell, selectedTool, components) {

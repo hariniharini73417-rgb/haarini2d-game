@@ -75,7 +75,7 @@ export class Player {
     this.clampToPlayableArea();
   }
 
-  update(dt, keys, components) {
+  update(dt, keys, components, slagChannels = []) {
     let inputX = 0;
     let inputY = 0;
 
@@ -108,14 +108,14 @@ export class Player {
     }
 
     const nextX = this.x + this.vx * dt;
-    if (!this.collidesAt(nextX, this.y, components)) {
+    if (!this.collidesAt(nextX, this.y, components, slagChannels)) {
       this.x = nextX;
     } else {
       this.vx = 0;
     }
 
     const nextY = this.y + this.vy * dt;
-    if (!this.collidesAt(this.x, nextY, components)) {
+    if (!this.collidesAt(this.x, nextY, components, slagChannels)) {
       this.y = nextY;
     } else {
       this.vy = 0;
@@ -130,7 +130,7 @@ export class Player {
     return target;
   }
 
-  collidesAt(px, py, components) {
+  collidesAt(px, py, components, slagChannels = []) {
     const bounds = this.getPlayableBounds();
     if (px < bounds.minX || px > bounds.maxX || py < bounds.minY || py > bounds.maxY) {
       return true;
@@ -138,23 +138,32 @@ export class Player {
 
     for (const item of components) {
       if (!SOLID_TYPES.has(item.type)) continue;
+      if (this.overlapsTileBox(px, py, item.x, item.y, 8)) {
+        return true;
+      }
+    }
 
-      const left = item.x * TILE_SIZE + 8;
-      const right = (item.x + 1) * TILE_SIZE - 8;
-      const top = item.y * TILE_SIZE + 8;
-      const bottom = (item.y + 1) * TILE_SIZE - 8;
-
-      const closestX = Math.max(left, Math.min(px, right));
-      const closestY = Math.max(top, Math.min(py, bottom));
-      const dx = px - closestX;
-      const dy = py - closestY;
-
-      if (dx * dx + dy * dy < this.radius * this.radius) {
+    for (const slag of slagChannels) {
+      if (this.overlapsTileBox(px, py, slag.x, slag.y, 4)) {
         return true;
       }
     }
 
     return false;
+  }
+
+  overlapsTileBox(px, py, tileX, tileY, inset) {
+    const left = tileX * TILE_SIZE + inset;
+    const right = (tileX + 1) * TILE_SIZE - inset;
+    const top = tileY * TILE_SIZE + inset;
+    const bottom = (tileY + 1) * TILE_SIZE - inset;
+
+    const closestX = Math.max(left, Math.min(px, right));
+    const closestY = Math.max(top, Math.min(py, bottom));
+    const dx = px - closestX;
+    const dy = py - closestY;
+
+    return dx * dx + dy * dy < this.radius * this.radius;
   }
 
   getCurrentTile() {
