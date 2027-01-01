@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crucible Interferometer</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Crucible Interferometer</h1>
+      </div>
+
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat">
+          <span class="stat-label">Crucible</span>
+          <span id="level-name" class="stat-value">01 — First Fringe</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Detector</span>
+          <span id="detector-status" class="stat-value status-idle">0%</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-reset" class="btn" type="button">Reset</button>
+        <button id="btn-prev-level" class="btn" type="button">Prev</button>
+        <button id="btn-next-level" class="btn btn-primary" type="button">Next</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="palette" aria-label="Optical Components">
+        <h2>Components</h2>
+        <div id="tool-list" class="tool-list">
+          <button class="tool-btn is-active" data-tool="mirror" type="button">
+            <span class="tool-name">Mirror</span>
+            <span class="tool-hint">Reflects beam 90°</span>
+          </button>
+          <button class="tool-btn" data-tool="splitter" type="button">
+            <span class="tool-name">Beam Splitter</span>
+            <span class="tool-hint">50/50 split + π/2 shift</span>
+          </button>
+          <button class="tool-btn" data-tool="phase" type="button">
+            <span class="tool-name">Phase Shifter</span>
+            <span class="tool-hint">Shifts wave phase by π</span>
+          </button>
+          <button class="tool-btn" data-tool="erase" type="button">
+            <span class="tool-name">Remove</span>
+            <span class="tool-hint">Clear unlocked cell</span>
+          </button>
+        </div>
+
+        <div class="legend">
+          <h3>Controls</h3>
+          <ul>
+            <li><strong>Left Click:</strong> Place or rotate</li>
+            <li><strong>Right Click:</strong> Remove component</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="stage-wrap" aria-label="Interferometer Optical Bench">
+        <canvas id="game-canvas" width="768" height="512"></canvas>
+        <div id="status-banner" class="status-banner" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
