@@ -1,29 +1,112 @@
 import { COMPONENT, DIR_VECTORS, GRID_COLS, GRID_ROWS, TILE_SIZE } from './config.js';
 
+const EMBER_COUNT = 28;
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.embers = Array.from({ length: EMBER_COUNT }, () => this.createEmber(true));
   }
 
-  render(components, simulation) {
+  createEmber(randomY = false) {
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    return {
+      x: Math.random() * w,
+      y: randomY ? Math.random() * h : h + Math.random() * 24,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -(16 + Math.random() * 26),
+      size: 1.2 + Math.random() * 2.2,
+      life: 0.35 + Math.random() * 0.65,
+      phase: Math.random() * Math.PI * 2,
+    };
+  }
+
+  updateParticles(dt) {
+    const h = this.canvas.height;
+    const w = this.canvas.width;
+    for (let i = 0; i < this.embers.length; i++) {
+      const e = this.embers[i];
+      e.x += (e.vx + Math.sin(e.phase + e.y * 0.03) * 8) * dt;
+      e.y += e.vy * dt;
+      if (e.y < -10 || e.x < -10 || e.x > w + 10) {
+        this.embers[i] = this.createEmber(false);
+      }
+    }
+  }
+
+  render(components, simulation, timeSec = 0, hoverCell = null, selectedTool = null) {
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const w = this.canvas.width;
+    const h = this.canvas.height;
 
-    this.drawGrid(ctx);
-    this.drawBeams(ctx, simulation.segments);
-    this.drawComponents(ctx, components, simulation.maxIntensity);
+    ctx.clearRect(0, 0, w, h);
+
+    this.drawFoundryBackdrop(ctx, w, h, timeSec);
+    this.drawMoltenSlagChannels(ctx, w, h, timeSec);
+    this.drawBenchGrid(ctx, w, h);
+    this.drawHoverReticle(ctx, hoverCell, selectedTool, components);
+    this.drawBeams(ctx, simulation.segments, timeSec);
+    this.drawComponents(ctx, components, simulation.maxIntensity, timeSec);
+    this.drawEmbers(ctx, timeSec);
+    this.drawVignetteAndFrame(ctx, w, h);
   }
 
-  drawGrid(ctx) {
-    ctx.strokeStyle = '#182436';
+  drawFoundryBackdrop(ctx, w, h, timeSec) {
+    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.72);
+    bgGrad.addColorStop(0, '#1e1714');
+    bgGrad.addColorStop(0.65, '#130f0d');
+    bgGrad.addColorStop(1, '#090706');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle molten under-glow pulsing beneath the bench grates
+    const pulse = 0.08 + Math.sin(timeSec * 1.4) * 0.025;
+    const slagGlow = ctx.createLinearGradient(0, h * 0.72, 0, h);
+    slagGlow.addColorStop(0, 'rgba(255, 107, 26, 0)');
+    slagGlow.addColorStop(1, `rgba(255, 95, 20, ${pulse})`);
+    ctx.fillStyle = slagGlow;
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+  }
+
+  drawMoltenSlagChannels(ctx, w, h, timeSec) {
+    const pulse = 0.65 + Math.sin(timeSec * 2.1) * 0.2;
+    ctx.save();
+
+    // Glowing slag troughs along top and bottom edges
+    const channelHeight = 7;
+    const gradTop = ctx.createLinearGradient(0, 0, w, 0);
+    gradTop.addColorStop(0, '#8f2406');
+    gradTop.addColorStop(0.5, '#ff7b1c');
+    gradTop.addColorStop(1, '#8f2406');
+
+    ctx.globalAlpha = 0.45 * pulse;
+    ctx.fillStyle = gradTop;
+    ctx.fillRect(0, 0, w, channelHeight);
+    ctx.fillRect(0, h - channelHeight, w, channelHeight);
+
+    // Grate bars over slag channels
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#181210';
+    for (let x = 0; x < w; x += 24) {
+      ctx.fillRect(x, 0, 8, channelHeight);
+      ctx.fillRect(x, h - channelHeight, 8, channelHeight);
+    }
+
+    ctx.restore();
+  }
+
+  drawBenchGrid(ctx, w, h) {
+    // Iron plate tile seams
+    ctx.strokeStyle = 'rgba(74, 59, 50, 0.35)';
     ctx.lineWidth = 1;
 
     for (let x = 0; x <= GRID_COLS; x++) {
       const px = x * TILE_SIZE;
       ctx.beginPath();
       ctx.moveTo(px, 0);
-      ctx.lineTo(px, GRID_ROWS * TILE_SIZE);
+      ctx.lineTo(px, h);
       ctx.stroke();
     }
 
@@ -31,14 +114,51 @@ export class Renderer {
       const py = y * TILE_SIZE;
       ctx.beginPath();
       ctx.moveTo(0, py);
-      ctx.lineTo(GRID_COLS * TILE_SIZE, py);
+      ctx.lineTo(w, py);
       ctx.stroke();
+    }
+
+    // Rivet dots at tile intersections
+    ctx.fillStyle = 'rgba(110, 88, 74, 0.42)';
+    for (let x = 1; x < GRID_COLS; x++) {
+      for (let y = 1; y < GRID_ROWS; y++) {
+        ctx.beginPath();
+        ctx.arc(x * TILE_SIZE, y * TILE_SIZE, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
-  drawBeams(ctx, segments) {
+  drawHoverReticle(ctx, hoverCell, selectedTool, components) {
+    if (!hoverCell) return;
+    const { x, y } = hoverCell;
+    if (x < 0 || x >= GRID_COLS || y < 0 || y >= GRID_ROWS) return;
+
+    const occupied = components.find((c) => c.x === x && c.y === y);
+    const px = x * TILE_SIZE;
+    const py = y * TILE_SIZE;
+
+    ctx.save();
+    ctx.strokeStyle = occupied && occupied.locked
+      ? 'rgba(248, 113, 113, 0.55)'
+      : 'rgba(255, 166, 77, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+
+    if (!occupied && selectedTool && selectedTool !== 'erase') {
+      ctx.globalAlpha = 0.28;
+      ctx.translate(px + TILE_SIZE * 0.5, py + TILE_SIZE * 0.5);
+      if (selectedTool === COMPONENT.MIRROR) this.drawMirror(ctx, 0, false);
+      if (selectedTool === COMPONENT.SPLITTER) this.drawMirror(ctx, 0, true);
+      if (selectedTool === COMPONENT.PHASE) this.drawPhaseShifter(ctx, 0);
+    }
+    ctx.restore();
+  }
+
+  drawBeams(ctx, segments, timeSec) {
     ctx.save();
     ctx.lineCap = 'round';
+    const shimmer = 0.92 + Math.sin(timeSec * 8) * 0.08;
 
     for (const seg of segments) {
       const x1 = (seg.x1 + 0.5) * TILE_SIZE;
@@ -46,11 +166,20 @@ export class Renderer {
       const x2 = (seg.x2 + 0.5) * TILE_SIZE;
       const y2 = (seg.y2 + 0.5) * TILE_SIZE;
 
-      ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0.2, seg.amp)})`;
-      ctx.lineWidth = 2 + seg.amp * 3;
+      // Outer plasma glow
+      ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0.22, seg.amp * 0.85 * shimmer)})`;
+      ctx.lineWidth = 4 + seg.amp * 4;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
 
+      // Hot coherent core
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(224, 242, 254, ${Math.max(0.45, seg.amp)})`;
+      ctx.lineWidth = 1.5 + seg.amp * 1.2;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
@@ -60,7 +189,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawComponents(ctx, components, maxIntensity) {
+  drawComponents(ctx, components, maxIntensity, timeSec) {
     for (const item of components) {
       const cx = (item.x + 0.5) * TILE_SIZE;
       const cy = (item.y + 0.5) * TILE_SIZE;
@@ -70,10 +199,10 @@ export class Renderer {
 
       switch (item.type) {
         case COMPONENT.EMITTER:
-          this.drawEmitter(ctx, item.dir);
+          this.drawEmitter(ctx, item.dir, timeSec);
           break;
         case COMPONENT.DETECTOR:
-          this.drawDetector(ctx, maxIntensity);
+          this.drawDetector(ctx, maxIntensity, timeSec);
           break;
         case COMPONENT.MIRROR:
           this.drawMirror(ctx, item.dir, false);
@@ -82,7 +211,7 @@ export class Renderer {
           this.drawMirror(ctx, item.dir, true);
           break;
         case COMPONENT.PHASE:
-          this.drawPhaseShifter(ctx);
+          this.drawPhaseShifter(ctx, timeSec);
           break;
         case COMPONENT.WALL:
           this.drawWall(ctx);
@@ -93,37 +222,58 @@ export class Renderer {
     }
   }
 
-  drawEmitter(ctx, dir) {
+  drawEmitter(ctx, dir, timeSec) {
     const vec = DIR_VECTORS[dir];
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    const pulse = 0.85 + Math.sin(timeSec * 4) * 0.15;
 
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(vec.dx * 22, vec.dy * 22);
-    ctx.stroke();
-  }
-
-  drawDetector(ctx, intensity) {
-    const active = intensity >= 0.95;
-    ctx.fillStyle = active ? 'rgba(34, 197, 94, 0.25)' : '#0f172a';
-    ctx.strokeStyle = active ? '#22c55e' : '#f59e0b';
+    // Heavy cast-iron housing
+    ctx.fillStyle = '#261e1a';
+    ctx.strokeStyle = '#7c6252';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.rect(-18, -18, 36, 36);
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = active ? '#22c55e' : '#f59e0b';
+    // Copper aperture nozzle
+    ctx.strokeStyle = '#ff9e2c';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(vec.dx * 23, vec.dy * 23);
+    ctx.stroke();
+
+    // Glowing plasma core
+    ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawDetector(ctx, intensity, timeSec) {
+    const active = intensity >= 0.95;
+    const pulse = 0.8 + Math.sin(timeSec * 5) * 0.2;
+
+    ctx.fillStyle = active ? 'rgba(52, 211, 153, 0.18)' : '#1c1613';
+    ctx.strokeStyle = active ? '#34d399' : '#c2702b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.rect(-20, -20, 40, 40);
+    ctx.fill();
+    ctx.stroke();
+
+    // Intensity gauge arc
+    if (intensity > 0.01) {
+      ctx.strokeStyle = active ? '#34d399' : '#ffc44d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * intensity);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = active ? `rgba(52, 211, 153, ${pulse})` : '#ff8c2e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -131,39 +281,80 @@ export class Renderer {
     const angle = orientation % 2 === 0 ? -Math.PI / 4 : Math.PI / 4;
     ctx.rotate(angle);
 
-    ctx.strokeStyle = isSplitter ? '#a855f7' : '#e2e8f0';
-    ctx.lineWidth = isSplitter ? 3 : 5;
+    // Steel backing bracket
+    ctx.strokeStyle = '#52433b';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(-21, 0);
+    ctx.lineTo(21, 0);
+    ctx.stroke();
+
+    // Reflective / beam-splitter surface
+    ctx.strokeStyle = isSplitter ? '#c084fc' : '#f1f5f9';
+    ctx.lineWidth = isSplitter ? 3 : 4;
     if (isSplitter) {
       ctx.setLineDash([6, 4]);
     }
-
     ctx.beginPath();
-    ctx.moveTo(-22, 0);
-    ctx.lineTo(22, 0);
+    ctx.moveTo(-21, 0);
+    ctx.lineTo(21, 0);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
 
-  drawPhaseShifter(ctx) {
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2;
+  drawPhaseShifter(ctx, timeSec) {
+    const glow = 0.22 + Math.sin(timeSec * 3) * 0.06;
+    ctx.fillStyle = `rgba(255, 123, 28, ${glow})`;
+    ctx.strokeStyle = '#ff9e2c';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('π', 0, 1);
   }
 
   drawWall(ctx) {
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#334155';
+    ctx.fillStyle = '#241d19';
+    ctx.strokeStyle = '#4a3b32';
     ctx.lineWidth = 2;
-    ctx.fillRect(-22, -22, 44, 44);
-    ctx.strokeRect(-22, -22, 44, 44);
+    ctx.fillRect(-23, -23, 46, 46);
+    ctx.strokeRect(-23, -23, 46, 46);
+
+    // Diagonal blast-plate brace
+    ctx.strokeStyle = '#382d27';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-18, -18);
+    ctx.lineTo(18, 18);
+    ctx.moveTo(18, -18);
+    ctx.lineTo(-18, 18);
+    ctx.stroke();
+  }
+
+  drawEmbers(ctx, timeSec) {
+    ctx.save();
+    for (const e of this.embers) {
+      const flicker = 0.55 + Math.sin(timeSec * 6 + e.phase) * 0.35;
+      ctx.fillStyle = `rgba(255, 152, 56, ${e.life * flicker})`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawVignetteAndFrame(ctx, w, h) {
+    const vignette = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.32, w * 0.5, h * 0.5, w * 0.72);
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
   }
 }

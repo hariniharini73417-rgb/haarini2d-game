@@ -33,6 +33,14 @@ for (const btn of toolButtons) {
   });
 }
 
+canvas.addEventListener('mousemove', (event) => {
+  game.handlePointerMove(event.clientX, event.clientY);
+});
+
+canvas.addEventListener('mouseleave', () => {
+  game.clearPointer();
+});
+
 canvas.addEventListener('click', (event) => {
   game.handleCanvasClick(event.clientX, event.clientY, false);
 });

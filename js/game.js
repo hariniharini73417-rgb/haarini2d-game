@@ -12,8 +12,33 @@ export class Game {
     this.selectedTool = COMPONENT.MIRROR;
     this.components = [];
     this.simulation = { segments: [], maxIntensity: 0 };
+    this.hoverCell = null;
+    this.lastFrameTime = 0;
+    this.rafId = null;
 
     this.loadLevel(0);
+    this.startLoop();
+  }
+
+  startLoop() {
+    const tick = (nowMs) => {
+      const timeSec = nowMs * 0.001;
+      const dt = this.lastFrameTime ? Math.min(0.05, (nowMs - this.lastFrameTime) * 0.001) : 0.016;
+      this.lastFrameTime = nowMs;
+
+      this.renderer.updateParticles(dt);
+      this.renderer.render(
+        this.components,
+        this.simulation,
+        timeSec,
+        this.hoverCell,
+        this.selectedTool
+      );
+
+      this.rafId = requestAnimationFrame(tick);
+    };
+
+    this.rafId = requestAnimationFrame(tick);
   }
 
   setTool(tool) {
@@ -42,12 +67,31 @@ export class Game {
     this.loadLevel(this.levelIndex - 1);
   }
 
-  handleCanvasClick(clientX, clientY, isRightClick = false) {
+  screenToGrid(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = this.canvas.width / rect.width;
     const scaleY = this.canvas.height / rect.height;
-    const gx = Math.floor(((clientX - rect.left) * scaleX) / TILE_SIZE);
-    const gy = Math.floor(((clientY - rect.top) * scaleY) / TILE_SIZE);
+    return {
+      x: Math.floor(((clientX - rect.left) * scaleX) / TILE_SIZE),
+      y: Math.floor(((clientY - rect.top) * scaleY) / TILE_SIZE),
+    };
+  }
+
+  handlePointerMove(clientX, clientY) {
+    const cell = this.screenToGrid(clientX, clientY);
+    if (cell.x < 0 || cell.x >= GRID_COLS || cell.y < 0 || cell.y >= GRID_ROWS) {
+      this.hoverCell = null;
+      return;
+    }
+    this.hoverCell = cell;
+  }
+
+  clearPointer() {
+    this.hoverCell = null;
+  }
+
+  handleCanvasClick(clientX, clientY, isRightClick = false) {
+    const { x: gx, y: gy } = this.screenToGrid(clientX, clientY);
 
     if (gx < 0 || gx >= GRID_COLS || gy < 0 || gy >= GRID_ROWS) return;
 
@@ -86,7 +130,6 @@ export class Game {
 
   recompute() {
     this.simulation = simulateOptics(this.components);
-    this.renderer.render(this.components, this.simulation);
 
     const level = LEVELS[this.levelIndex];
     const solved = this.simulation.maxIntensity >= level.targetIntensity;
