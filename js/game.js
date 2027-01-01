@@ -271,13 +271,16 @@ export class Game {
     const opticalSolved = this.simulation.maxIntensity >= level.targetIntensity;
     const solved = this.puzzleState.solved || opticalSolved;
     const intensity = this.puzzleState.solved ? 1 : this.simulation.maxIntensity;
+    const synchronizedCount = this.components.filter((c) => c.synchronized).length;
 
     if (this.onStatusChange) {
       this.onStatusChange({
+        levelId: level.id,
         levelName: level.name,
         story: level.story || '',
         intensity,
         solved,
+        synchronizedCount,
         puzzleState: { ...this.puzzleState },
       });
     }

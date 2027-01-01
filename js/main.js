@@ -8,7 +8,7 @@ const toolButtons = document.querySelectorAll('.tool-btn');
 
 const game = new Game({
   canvas,
-  onStatusChange: ({ levelName, story, intensity, solved, puzzleState }) => {
+  onStatusChange: ({ levelId, levelName, story, intensity, solved, synchronizedCount, puzzleState }) => {
     levelNameEl.textContent = levelName;
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
@@ -16,11 +16,11 @@ const game = new Game({
 
     if (solved) {
       statusBannerEl.textContent = puzzleState && puzzleState.synchronized
-        ? 'Rings & Gears Synchronized — Level Complete!'
+        ? `Level ${levelId} Complete — ${synchronizedCount} Rings & Gears Synchronized!`
         : 'Constructive Interference Achieved!';
       statusBannerEl.hidden = false;
     } else if (puzzleState && puzzleState.activated) {
-      statusBannerEl.textContent = 'Central Puzzle Activated — Press E again to sync rings & gears (1/2)';
+      statusBannerEl.textContent = 'Puzzle Activated — Press E again to sync rings & gears (1/2)';
       statusBannerEl.hidden = false;
     } else if (story) {
       statusBannerEl.textContent = story;
