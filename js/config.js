@@ -25,6 +25,7 @@ export const COMPONENT = Object.freeze({
   WALL: 'wall',
   RING: 'ring',
   GEAR: 'gear',
+  INTERACTION_BOX: 'interaction_box',
 });
 
 export const MAX_BEAM_STEPS = 128;

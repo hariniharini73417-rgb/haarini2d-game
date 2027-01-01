@@ -23,9 +23,10 @@ export const LEVELS = [
       { x: 7, y: 1, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 8, y: 4, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 8, y: 5, type: COMPONENT.WALL, dir: 0, locked: true },
-      // Puzzle rings & foundry gears
+      // Puzzle rings, foundry gears & Level 1 interaction box
       { x: 6, y: 2, type: COMPONENT.RING, dir: 0, locked: true },
       { x: 6, y: 5, type: COMPONENT.GEAR, dir: 0, locked: true },
+      { x: 3, y: 6, type: COMPONENT.INTERACTION_BOX, dir: 0, locked: true },
     ],
     initial: [
       { x: 3, y: 4, type: COMPONENT.MIRROR, dir: 1, locked: false },

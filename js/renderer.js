@@ -313,6 +313,9 @@ export class Renderer {
         case COMPONENT.GEAR:
           this.drawGear(ctx, item.dir, timeSec, isSynced);
           break;
+        case COMPONENT.INTERACTION_BOX:
+          this.drawInteractionBox(ctx, puzzleState, timeSec);
+          break;
       }
 
       ctx.restore();
@@ -522,6 +525,47 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(0, 0, 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  drawInteractionBox(ctx, puzzleState, timeSec) {
+    const isActivated = Boolean(puzzleState && puzzleState.activated);
+    const isSolved = Boolean(puzzleState && puzzleState.solved);
+    const pulse = 0.75 + Math.sin(timeSec * 5) * 0.25;
+
+    const accent = isSolved ? '#34d399' : isActivated ? '#38bdf8' : '#f59e0b';
+
+    // Industrial control console housing
+    ctx.fillStyle = '#1f1916';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.2;
+    if (isActivated || isSolved) {
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 10;
+    }
+    ctx.beginPath();
+    ctx.roundRect(-20, -20, 40, 40, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Inner control panel plate
+    ctx.fillStyle = '#2d241f';
+    ctx.fillRect(-13, -13, 26, 26);
+
+    // Two-stage indicator LEDs (1/2 and 2/2)
+    ctx.fillStyle = isActivated || isSolved ? `rgba(56, 189, 248, ${pulse})` : '#473a32';
+    ctx.beginPath();
+    ctx.arc(-6, -4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isSolved ? `rgba(52, 211, 153, ${pulse})` : '#473a32';
+    ctx.beginPath();
+    ctx.arc(6, -4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Console switch bar
+    ctx.fillStyle = accent;
+    ctx.fillRect(-8, 5, 16, 4);
   }
 
   drawInteractionPrompt(ctx, targetItem, puzzleState, timeSec) {

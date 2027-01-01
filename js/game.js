@@ -11,6 +11,7 @@ const PUZZLE_OBJECT_TYPES = new Set([
   COMPONENT.PHASE,
   COMPONENT.RING,
   COMPONENT.GEAR,
+  COMPONENT.INTERACTION_BOX,
 ]);
 
 export class Game {
@@ -77,7 +78,14 @@ export class Game {
 
     for (const item of this.components) {
       if (!PUZZLE_OBJECT_TYPES.has(item.type)) continue;
-      if (item.locked && item.type !== COMPONENT.RING && item.type !== COMPONENT.GEAR) continue;
+      if (
+        item.locked &&
+        item.type !== COMPONENT.RING &&
+        item.type !== COMPONENT.GEAR &&
+        item.type !== COMPONENT.INTERACTION_BOX
+      ) {
+        continue;
+      }
 
       const cx = (item.x + 0.5) * TILE_SIZE;
       const cy = (item.y + 0.5) * TILE_SIZE;
