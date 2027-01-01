@@ -108,6 +108,10 @@ export class Game {
     this.keys.delete(code);
   }
 
+  clearKeys() {
+    this.keys.clear();
+  }
+
   handleCanvasClick(clientX, clientY, isRightClick = false) {
     const { x: gx, y: gy } = this.screenToGrid(clientX, clientY);
     this.interactAtTile(gx, gy, isRightClick);

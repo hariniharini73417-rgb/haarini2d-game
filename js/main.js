@@ -76,3 +76,13 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => {
   game.handleKeyUp(event.code);
 });
+
+window.addEventListener('blur', () => {
+  game.clearKeys();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    game.clearKeys();
+  }
+});
