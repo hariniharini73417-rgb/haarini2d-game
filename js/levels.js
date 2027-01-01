@@ -70,6 +70,7 @@ export const LEVELS = [
   {
     id: 3,
     name: '03 — Twin-Forge Resonance',
+    story: 'Navigate the Twin-Forge slag hazards to the final chamber and synchronize the end puzzle console.',
     targetIntensity: 0.95,
     spawn: { x: 1, y: 2 },
     slagChannels: [
@@ -90,11 +91,12 @@ export const LEVELS = [
       { x: 7, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 4, type: COMPONENT.WALL, dir: 0, locked: true },
-      // Puzzle rings & foundry gears
+      // Puzzle rings, foundry gears & end-of-level interaction box
       { x: 5, y: 3, type: COMPONENT.RING, dir: 0, locked: true },
       { x: 8, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
       { x: 2, y: 4, type: COMPONENT.GEAR, dir: 0, locked: true },
       { x: 8, y: 5, type: COMPONENT.GEAR, dir: 1, locked: true },
+      { x: 10, y: 2, type: COMPONENT.INTERACTION_BOX, dir: 0, locked: true, hasPuzzleSymbol: true },
     ],
     initial: [
       { x: 5, y: 6, type: COMPONENT.MIRROR, dir: 1, locked: false },
