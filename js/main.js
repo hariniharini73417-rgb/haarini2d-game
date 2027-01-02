@@ -9,6 +9,7 @@ const detectorStatusEl = document.getElementById('detector-status');
 const statusBannerEl = document.getElementById('status-banner');
 const prevLevelBtn = document.getElementById('btn-prev-level');
 const nextLevelBtn = document.getElementById('btn-next-level');
+const pauseBtn = document.getElementById('btn-pause');
 const overlayEl = document.getElementById('game-overlay');
 const overlayKickerEl = document.getElementById('overlay-kicker');
 const overlayTitleEl = document.getElementById('overlay-title');
@@ -38,6 +39,7 @@ const game = new Game({
     intensity,
     solved,
     gameState,
+    isPaused,
     score,
     elapsedSeconds,
     synchronizedCount,
@@ -51,6 +53,9 @@ const game = new Game({
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
     detectorStatusEl.className = `stat-value ${solved ? 'status-pass' : 'status-idle'}`;
+
+    pauseBtn.disabled = gameState !== 'playing';
+    pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
 
     if (puzzleState && puzzleState.synchronized) {
       puzzleStatusEl.textContent = 'Synchronized (2/2)';
@@ -94,12 +99,22 @@ const game = new Game({
     } else if (gameState === 'lost') {
       overlayEl.className = 'game-overlay is-lose';
       overlayKickerEl.textContent = 'CRUCIBLE OVERHEATED';
-      overlayTitleEl.textContent = 'Level Failed';
-      overlayMessageEl.textContent = 'Thermal containment ran out of time before the puzzle could be synchronized.';
+      overlayTitleEl.textContent = 'TIME UP!';
+      overlayMessageEl.textContent = 'The 60-second timer expired before the puzzle was solved. Restart the current level to try again.';
       overlayScoreEl.textContent = String(score);
       overlayTimeEl.textContent = formatTime(elapsedSeconds);
-      overlayPrimaryBtn.textContent = 'Retry Level';
+      overlayPrimaryBtn.textContent = 'Restart Level';
       overlaySecondaryBtn.textContent = 'Restart Run';
+      overlayEl.hidden = false;
+    } else if (isPaused) {
+      overlayEl.className = 'game-overlay';
+      overlayKickerEl.textContent = 'GAME PAUSED';
+      overlayTitleEl.textContent = 'Timer Paused';
+      overlayMessageEl.textContent = 'Crucible simulation and countdown timer are paused.';
+      overlayScoreEl.textContent = String(score);
+      overlayTimeEl.textContent = formatTime(elapsedSeconds);
+      overlayPrimaryBtn.textContent = 'Resume';
+      overlaySecondaryBtn.textContent = 'Restart Level';
       overlayEl.hidden = false;
     } else {
       overlayEl.hidden = true;
@@ -153,13 +168,16 @@ canvas.addEventListener('contextmenu', (event) => {
   game.handleCanvasClick(event.clientX, event.clientY, true);
 });
 
+pauseBtn.addEventListener('click', () => game.togglePause());
 document.getElementById('btn-reset').addEventListener('click', () => game.resetLevel());
 document.getElementById('btn-restart').addEventListener('click', () => game.restartGame());
 document.getElementById('btn-prev-level').addEventListener('click', () => game.prevLevel());
 document.getElementById('btn-next-level').addEventListener('click', () => game.nextLevel());
 
 overlayPrimaryBtn.addEventListener('click', () => {
-  if (game.gameState === 'victory') {
+  if (game.isPaused && game.gameState === 'playing') {
+    game.togglePause();
+  } else if (game.gameState === 'victory') {
     game.restartGame();
   } else if (game.gameState === 'level_won') {
     game.nextLevel();

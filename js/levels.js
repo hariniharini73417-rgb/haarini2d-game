@@ -4,7 +4,7 @@ export const LEVELS = [
   {
     id: 1,
     name: '01 — Slag Channel',
-    timeLimit: 90,
+    timeLimit: 60,
     targetIntensity: 0.95,
     spawn: { x: 1, y: 6 },
     slagChannels: [
@@ -38,7 +38,7 @@ export const LEVELS = [
     id: 2,
     name: '02 — Crucible Split',
     story: 'Twin-arm interferometer core unstable. Engage the central puzzle console to phase-lock both rings.',
-    timeLimit: 120,
+    timeLimit: 60,
     targetIntensity: 0.95,
     spawn: { x: 1, y: 6 },
     slagChannels: [
@@ -74,7 +74,7 @@ export const LEVELS = [
     id: 3,
     name: '03 — Twin-Forge Resonance',
     story: 'Navigate the Twin-Forge slag hazards to the final chamber and synchronize the end puzzle console.',
-    timeLimit: 150,
+    timeLimit: 60,
     targetIntensity: 0.95,
     spawn: { x: 1, y: 2 },
     slagChannels: [

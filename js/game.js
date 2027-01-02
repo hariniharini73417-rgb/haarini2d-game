@@ -31,7 +31,8 @@ export class Game {
     this.score = 0;
     this.completedLevels = new Set();
     this.elapsedSeconds = 0;
-    this.levelTimeRemaining = 90;
+    this.levelTimeRemaining = 60;
+    this.isPaused = false;
     this.gameState = 'playing'; // 'playing' | 'level_won' | 'victory' | 'lost'
     this.lastReportedSecond = -1;
     this.hoverCell = null;
@@ -58,7 +59,7 @@ export class Game {
       const dt = this.lastFrameTime ? Math.min(0.05, (nowMs - this.lastFrameTime) * 0.001) : 0.016;
       this.lastFrameTime = nowMs;
 
-      if (this.gameState === 'playing') {
+      if (this.gameState === 'playing' && !this.isPaused) {
         this.elapsedSeconds += dt;
         this.levelTimeRemaining = Math.max(0, this.levelTimeRemaining - dt);
 
@@ -82,7 +83,7 @@ export class Game {
         }
       }
 
-      this.nearestInteractable = this.gameState === 'playing' && !this.puzzleState.solved
+      this.nearestInteractable = this.gameState === 'playing' && !this.isPaused && !this.puzzleState.solved
         ? this.findNearestInteractable()
         : null;
       this.renderer.updateParticles(dt);
@@ -144,8 +145,9 @@ export class Game {
     const level = LEVELS[this.levelIndex];
     this.puzzleState = this.createInitialPuzzleState();
     this.gameState = 'playing';
-    this.levelTimeRemaining = level.timeLimit || 90;
-    this.lastReportedSecond = -1;
+    this.isPaused = false;
+    this.levelTimeRemaining = level.timeLimit || 60;
+    this.lastReportedSecond = Math.ceil(this.levelTimeRemaining);
     this.components = [
       ...level.fixed.map((item) => ({ ...item, pressCount: 0, synchronized: false })),
       ...level.initial.map((item) => ({ ...item, pressCount: 0, synchronized: false })),
@@ -159,6 +161,15 @@ export class Game {
         remainingSeconds: Math.ceil(this.levelTimeRemaining),
         elapsedSeconds: Math.floor(this.elapsedSeconds),
       });
+    }
+    this.recompute();
+  }
+
+  togglePause() {
+    if (this.gameState !== 'playing') return;
+    this.isPaused = !this.isPaused;
+    if (this.isPaused) {
+      this.clearKeys();
     }
     this.recompute();
   }
@@ -229,6 +240,11 @@ export class Game {
     this.keys.add(code);
     if (isRepeat) return;
 
+    if (code === 'KeyP' || code === 'Escape') {
+      this.togglePause();
+      return;
+    }
+
     if (code === 'KeyR') {
       if (this.gameState === 'victory') {
         this.restartGame();
@@ -238,7 +254,7 @@ export class Game {
       return;
     }
 
-    if (this.gameState !== 'playing') return;
+    if (this.gameState !== 'playing' || this.isPaused) return;
 
     if (code === 'KeyE') {
       this.handleEKeyInteraction();
@@ -250,7 +266,7 @@ export class Game {
 
   handleEKeyInteraction() {
     // Prevent extra presses from triggering duplicate completion
-    if (this.gameState !== 'playing' || this.puzzleState.solved) return;
+    if (this.gameState !== 'playing' || this.isPaused || this.puzzleState.solved) return;
 
     const target = this.findNearestInteractable();
     if (!target) return;
@@ -304,7 +320,7 @@ export class Game {
   }
 
   interactAtTile(gx, gy, isRightClick = false) {
-    if (this.gameState !== 'playing') return;
+    if (this.gameState !== 'playing' || this.isPaused) return;
     if (gx < 0 || gx >= GRID_COLS || gy < 0 || gy >= GRID_ROWS) return;
 
     const existingIdx = this.components.findIndex((c) => c.x === gx && c.y === gy);
@@ -371,6 +387,7 @@ export class Game {
         intensity,
         solved,
         gameState: this.gameState,
+        isPaused: this.isPaused,
         score: this.score,
         elapsedSeconds: Math.floor(this.elapsedSeconds),
         synchronizedCount,
