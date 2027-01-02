@@ -4,6 +4,7 @@ export const LEVELS = [
   {
     id: 1,
     name: '01 — Slag Channel',
+    story: 'Engage the foundry control console (press E twice) to synchronize the channel ring and gear.',
     timeLimit: 60,
     targetIntensity: 0.95,
     spawn: { x: 1, y: 6 },
