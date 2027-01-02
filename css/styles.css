@@ -122,9 +122,15 @@ body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   border-color: var(--slag-core);
   box-shadow: 0 0 10px rgba(255, 123, 28, 0.25);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
 }
 
 .btn-primary {

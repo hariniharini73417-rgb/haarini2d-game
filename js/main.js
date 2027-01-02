@@ -4,20 +4,40 @@ const canvas = document.getElementById('game-canvas');
 const levelNameEl = document.getElementById('level-name');
 const detectorStatusEl = document.getElementById('detector-status');
 const statusBannerEl = document.getElementById('status-banner');
+const prevLevelBtn = document.getElementById('btn-prev-level');
+const nextLevelBtn = document.getElementById('btn-next-level');
 const toolButtons = document.querySelectorAll('.tool-btn');
 
 const game = new Game({
   canvas,
-  onStatusChange: ({ levelId, levelName, story, intensity, solved, synchronizedCount, puzzleState }) => {
+  onStatusChange: ({
+    levelId,
+    levelName,
+    story,
+    intensity,
+    solved,
+    synchronizedCount,
+    canAdvanceNext,
+    canGoPrev,
+    isFinalLevel,
+    puzzleState,
+  }) => {
     levelNameEl.textContent = levelName;
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
     detectorStatusEl.className = `stat-value ${solved ? 'status-pass' : 'status-idle'}`;
 
+    prevLevelBtn.disabled = !canGoPrev;
+    nextLevelBtn.disabled = !canAdvanceNext;
+
     if (solved) {
-      statusBannerEl.textContent = puzzleState && puzzleState.synchronized
-        ? `Level ${levelId} Complete — ${synchronizedCount} Rings & Gears Synchronized!`
-        : 'Constructive Interference Achieved!';
+      if (isFinalLevel && puzzleState && puzzleState.synchronized) {
+        statusBannerEl.textContent = `All 3 Crucible Levels Complete — ${synchronizedCount} Rings & Gears Synchronized!`;
+      } else {
+        statusBannerEl.textContent = puzzleState && puzzleState.synchronized
+          ? `Level ${levelId} Complete — ${synchronizedCount} Rings & Gears Synchronized!`
+          : 'Constructive Interference Achieved!';
+      }
       statusBannerEl.hidden = false;
     } else if (puzzleState && puzzleState.activated) {
       statusBannerEl.textContent = 'Puzzle Activated — Press E again to sync rings & gears (1/2)';

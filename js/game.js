@@ -108,7 +108,7 @@ export class Game {
   }
 
   loadLevel(index) {
-    this.levelIndex = (index + LEVELS.length) % LEVELS.length;
+    this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
     const level = LEVELS[this.levelIndex];
     this.puzzleState = this.createInitialPuzzleState();
     this.components = [
@@ -126,11 +126,31 @@ export class Game {
     this.loadLevel(this.levelIndex);
   }
 
+  isLevelComplete() {
+    const level = LEVELS[this.levelIndex];
+    const opticalSolved = this.simulation.maxIntensity >= level.targetIntensity;
+    if (level.id === 1) {
+      return this.puzzleState.solved || opticalSolved;
+    }
+    // Levels 2 and 3 require their two-press gear synchronization puzzle to be completed
+    return this.puzzleState.synchronized && this.puzzleState.solved;
+  }
+
+  canAdvanceNext() {
+    return this.levelIndex < LEVELS.length - 1 && this.isLevelComplete();
+  }
+
+  canGoPrev() {
+    return this.levelIndex > 0;
+  }
+
   nextLevel() {
+    if (!this.canAdvanceNext()) return;
     this.loadLevel(this.levelIndex + 1);
   }
 
   prevLevel() {
+    if (!this.canGoPrev()) return;
     this.loadLevel(this.levelIndex - 1);
   }
 
@@ -268,8 +288,7 @@ export class Game {
     this.simulation = simulateOptics(this.components);
 
     const level = LEVELS[this.levelIndex];
-    const opticalSolved = this.simulation.maxIntensity >= level.targetIntensity;
-    const solved = this.puzzleState.solved || opticalSolved;
+    const solved = this.isLevelComplete();
     const intensity = this.puzzleState.solved ? 1 : this.simulation.maxIntensity;
     const synchronizedCount = this.components.filter((c) => c.synchronized).length;
 
@@ -281,6 +300,9 @@ export class Game {
         intensity,
         solved,
         synchronizedCount,
+        canAdvanceNext: this.canAdvanceNext(),
+        canGoPrev: this.canGoPrev(),
+        isFinalLevel: this.levelIndex === LEVELS.length - 1,
         puzzleState: { ...this.puzzleState },
       });
     }
