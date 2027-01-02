@@ -15,9 +15,10 @@ const PUZZLE_OBJECT_TYPES = new Set([
 ]);
 
 export class Game {
-  constructor({ canvas, onStatusChange }) {
+  constructor({ canvas, onStatusChange, onTimerChange }) {
     this.canvas = canvas;
     this.onStatusChange = onStatusChange;
+    this.onTimerChange = onTimerChange;
     this.renderer = new Renderer(canvas);
     this.player = new Player(2, 6);
     this.keys = new Set();
@@ -27,6 +28,10 @@ export class Game {
     this.slagChannels = [];
     this.simulation = { segments: [], maxIntensity: 0, energizedTiles: new Set() };
     this.puzzleState = this.createInitialPuzzleState();
+    this.score = 0;
+    this.completedLevels = new Set();
+    this.elapsedSeconds = 0;
+    this.lastReportedSecond = -1;
     this.hoverCell = null;
     this.nearestInteractable = null;
     this.lastFrameTime = 0;
@@ -50,6 +55,18 @@ export class Game {
       const timeSec = nowMs * 0.001;
       const dt = this.lastFrameTime ? Math.min(0.05, (nowMs - this.lastFrameTime) * 0.001) : 0.016;
       this.lastFrameTime = nowMs;
+
+      const allLevelsDone = this.completedLevels.size === LEVELS.length;
+      if (!allLevelsDone) {
+        this.elapsedSeconds += dt;
+        const wholeSec = Math.floor(this.elapsedSeconds);
+        if (wholeSec !== this.lastReportedSecond) {
+          this.lastReportedSecond = wholeSec;
+          if (this.onTimerChange) {
+            this.onTimerChange(wholeSec);
+          }
+        }
+      }
 
       this.player.update(dt, this.keys, this.components, this.slagChannels);
       this.nearestInteractable = this.puzzleState.solved ? null : this.findNearestInteractable();
@@ -292,6 +309,12 @@ export class Game {
     const intensity = this.puzzleState.solved ? 1 : this.simulation.maxIntensity;
     const synchronizedCount = this.components.filter((c) => c.synchronized).length;
 
+    if (solved && !this.completedLevels.has(level.id)) {
+      this.completedLevels.add(level.id);
+      const syncBonus = synchronizedCount * 50;
+      this.score += 250 + syncBonus;
+    }
+
     if (this.onStatusChange) {
       this.onStatusChange({
         levelId: level.id,
@@ -299,6 +322,7 @@ export class Game {
         story: level.story || '',
         intensity,
         solved,
+        score: this.score,
         synchronizedCount,
         canAdvanceNext: this.canAdvanceNext(),
         canGoPrev: this.canGoPrev(),

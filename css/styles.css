@@ -100,6 +100,11 @@ body {
   text-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
 }
 
+.status-active {
+  color: var(--beam-cyan);
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+
 .status-idle {
   color: var(--slag-bright);
 }

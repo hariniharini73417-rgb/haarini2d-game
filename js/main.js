@@ -2,20 +2,33 @@ import { Game } from './game.js';
 
 const canvas = document.getElementById('game-canvas');
 const levelNameEl = document.getElementById('level-name');
+const hudScoreEl = document.getElementById('hud-score');
+const hudTimerEl = document.getElementById('hud-timer');
+const puzzleStatusEl = document.getElementById('puzzle-status');
 const detectorStatusEl = document.getElementById('detector-status');
 const statusBannerEl = document.getElementById('status-banner');
 const prevLevelBtn = document.getElementById('btn-prev-level');
 const nextLevelBtn = document.getElementById('btn-next-level');
 const toolButtons = document.querySelectorAll('.tool-btn');
 
+function formatTime(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 const game = new Game({
   canvas,
+  onTimerChange: (totalSeconds) => {
+    hudTimerEl.textContent = formatTime(totalSeconds);
+  },
   onStatusChange: ({
     levelId,
     levelName,
     story,
     intensity,
     solved,
+    score,
     synchronizedCount,
     canAdvanceNext,
     canGoPrev,
@@ -23,9 +36,24 @@ const game = new Game({
     puzzleState,
   }) => {
     levelNameEl.textContent = levelName;
+    hudScoreEl.textContent = String(score);
     const pct = Math.round(intensity * 100);
     detectorStatusEl.textContent = `${pct}%`;
     detectorStatusEl.className = `stat-value ${solved ? 'status-pass' : 'status-idle'}`;
+
+    if (puzzleState && puzzleState.synchronized) {
+      puzzleStatusEl.textContent = 'Synchronized (2/2)';
+      puzzleStatusEl.className = 'stat-value status-pass';
+    } else if (puzzleState && puzzleState.activated) {
+      puzzleStatusEl.textContent = 'Activated (1/2)';
+      puzzleStatusEl.className = 'stat-value status-active';
+    } else if (solved) {
+      puzzleStatusEl.textContent = 'Solved';
+      puzzleStatusEl.className = 'stat-value status-pass';
+    } else {
+      puzzleStatusEl.textContent = 'Standby (0/2)';
+      puzzleStatusEl.className = 'stat-value status-idle';
+    }
 
     prevLevelBtn.disabled = !canGoPrev;
     nextLevelBtn.disabled = !canAdvanceNext;
