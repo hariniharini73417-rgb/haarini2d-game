@@ -80,6 +80,28 @@
       <section class="stage-wrap" aria-label="Interferometer Optical Bench">
         <canvas id="game-canvas" width="768" height="512"></canvas>
         <div id="status-banner" class="status-banner" hidden></div>
+
+        <div id="game-overlay" class="game-overlay" hidden>
+          <div class="overlay-card">
+            <span id="overlay-kicker" class="overlay-kicker">CRUCIBLE STATUS</span>
+            <h2 id="overlay-title">Level Complete</h2>
+            <p id="overlay-message" class="overlay-message"></p>
+            <div class="overlay-metrics">
+              <div class="metric">
+                <span class="metric-label">Score</span>
+                <span id="overlay-score" class="metric-value">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Elapsed</span>
+                <span id="overlay-time" class="metric-value">00:00</span>
+              </div>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-overlay-primary" class="btn btn-primary" type="button">Continue</button>
+              <button id="btn-overlay-secondary" class="btn" type="button">Retry Level</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>

@@ -109,6 +109,11 @@ body {
   color: var(--slag-bright);
 }
 
+.status-warn {
+  color: var(--status-warn);
+  text-shadow: 0 0 10px rgba(248, 113, 113, 0.45);
+}
+
 .top-actions {
   display: flex;
   gap: 0.5rem;
@@ -273,6 +278,112 @@ body {
   text-transform: uppercase;
   box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
   pointer-events: none;
+}
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 7, 6, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 10;
+}
+
+.game-overlay[hidden] {
+  display: none;
+}
+
+.overlay-card {
+  width: min(420px, 100%);
+  background: linear-gradient(180deg, #1d1714 0%, #120e0c 100%);
+  border: 2px solid var(--border-steel);
+  border-radius: 10px;
+  padding: 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.85);
+}
+
+.game-overlay.is-win .overlay-card,
+.game-overlay.is-victory .overlay-card {
+  border-color: var(--status-pass);
+  box-shadow: 0 0 32px rgba(52, 211, 153, 0.22), 0 24px 48px rgba(0, 0, 0, 0.85);
+}
+
+.game-overlay.is-lose .overlay-card {
+  border-color: var(--status-warn);
+  box-shadow: 0 0 32px rgba(248, 113, 113, 0.22), 0 24px 48px rgba(0, 0, 0, 0.85);
+}
+
+.overlay-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slag-bright);
+}
+
+.game-overlay.is-win .overlay-kicker,
+.game-overlay.is-victory .overlay-kicker {
+  color: var(--status-pass);
+}
+
+.game-overlay.is-lose .overlay-kicker {
+  color: var(--status-warn);
+}
+
+.overlay-card h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.overlay-message {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.overlay-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: rgba(11, 9, 8, 0.7);
+  border: 1px solid var(--border-steel);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.metric-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.metric-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
 }
 
 @media (max-width: 820px) {

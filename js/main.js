@@ -9,6 +9,14 @@ const detectorStatusEl = document.getElementById('detector-status');
 const statusBannerEl = document.getElementById('status-banner');
 const prevLevelBtn = document.getElementById('btn-prev-level');
 const nextLevelBtn = document.getElementById('btn-next-level');
+const overlayEl = document.getElementById('game-overlay');
+const overlayKickerEl = document.getElementById('overlay-kicker');
+const overlayTitleEl = document.getElementById('overlay-title');
+const overlayMessageEl = document.getElementById('overlay-message');
+const overlayScoreEl = document.getElementById('overlay-score');
+const overlayTimeEl = document.getElementById('overlay-time');
+const overlayPrimaryBtn = document.getElementById('btn-overlay-primary');
+const overlaySecondaryBtn = document.getElementById('btn-overlay-secondary');
 const toolButtons = document.querySelectorAll('.tool-btn');
 
 function formatTime(totalSeconds) {
@@ -19,8 +27,9 @@ function formatTime(totalSeconds) {
 
 const game = new Game({
   canvas,
-  onTimerChange: (totalSeconds) => {
-    hudTimerEl.textContent = formatTime(totalSeconds);
+  onTimerChange: ({ remainingSeconds }) => {
+    hudTimerEl.textContent = formatTime(remainingSeconds);
+    hudTimerEl.className = `stat-value ${remainingSeconds <= 15 ? 'status-warn' : 'status-idle'}`;
   },
   onStatusChange: ({
     levelId,
@@ -28,7 +37,9 @@ const game = new Game({
     story,
     intensity,
     solved,
+    gameState,
     score,
+    elapsedSeconds,
     synchronizedCount,
     canAdvanceNext,
     canGoPrev,
@@ -57,6 +68,42 @@ const game = new Game({
 
     prevLevelBtn.disabled = !canGoPrev;
     nextLevelBtn.disabled = !canAdvanceNext;
+
+    if (gameState === 'victory') {
+      overlayEl.className = 'game-overlay is-victory';
+      overlayKickerEl.textContent = 'CRUCIBLE VICTORY';
+      overlayTitleEl.textContent = 'All 3 Levels Synchronized!';
+      overlayMessageEl.textContent = `You stabilized the foundry interferometer and synchronized ${synchronizedCount} rings and gears in the final chamber.`;
+      overlayScoreEl.textContent = String(score);
+      overlayTimeEl.textContent = formatTime(elapsedSeconds);
+      overlayPrimaryBtn.textContent = 'Play Again';
+      overlaySecondaryBtn.textContent = 'Replay Level 3';
+      overlayEl.hidden = false;
+    } else if (gameState === 'level_won') {
+      overlayEl.className = 'game-overlay is-win';
+      overlayKickerEl.textContent = `LEVEL 0${levelId} COMPLETE`;
+      overlayTitleEl.textContent = 'Puzzle Solved';
+      overlayMessageEl.textContent = puzzleState && puzzleState.synchronized
+        ? `${synchronizedCount} rings and gears synchronized. Ready for the next crucible.`
+        : 'Crucible alignment achieved. Proceed to the next level.';
+      overlayScoreEl.textContent = String(score);
+      overlayTimeEl.textContent = formatTime(elapsedSeconds);
+      overlayPrimaryBtn.textContent = 'Next Level';
+      overlaySecondaryBtn.textContent = 'Replay Level';
+      overlayEl.hidden = false;
+    } else if (gameState === 'lost') {
+      overlayEl.className = 'game-overlay is-lose';
+      overlayKickerEl.textContent = 'CRUCIBLE OVERHEATED';
+      overlayTitleEl.textContent = 'Level Failed';
+      overlayMessageEl.textContent = 'Thermal containment ran out of time before the puzzle could be synchronized.';
+      overlayScoreEl.textContent = String(score);
+      overlayTimeEl.textContent = formatTime(elapsedSeconds);
+      overlayPrimaryBtn.textContent = 'Retry Level';
+      overlaySecondaryBtn.textContent = 'Restart Run';
+      overlayEl.hidden = false;
+    } else {
+      overlayEl.hidden = true;
+    }
 
     if (solved) {
       if (isFinalLevel && puzzleState && puzzleState.synchronized) {
@@ -109,6 +156,24 @@ canvas.addEventListener('contextmenu', (event) => {
 document.getElementById('btn-reset').addEventListener('click', () => game.resetLevel());
 document.getElementById('btn-prev-level').addEventListener('click', () => game.prevLevel());
 document.getElementById('btn-next-level').addEventListener('click', () => game.nextLevel());
+
+overlayPrimaryBtn.addEventListener('click', () => {
+  if (game.gameState === 'victory') {
+    game.restartGame();
+  } else if (game.gameState === 'level_won') {
+    game.nextLevel();
+  } else {
+    game.resetLevel();
+  }
+});
+
+overlaySecondaryBtn.addEventListener('click', () => {
+  if (game.gameState === 'lost') {
+    game.restartGame();
+  } else {
+    game.resetLevel();
+  }
+});
 
 const MOVEMENT_CODES = new Set([
   'KeyW',
