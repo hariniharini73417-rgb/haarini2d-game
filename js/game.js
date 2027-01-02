@@ -227,7 +227,18 @@ export class Game {
 
   handleKeyDown(code, isRepeat = false) {
     this.keys.add(code);
-    if (isRepeat || this.gameState !== 'playing') return;
+    if (isRepeat) return;
+
+    if (code === 'KeyR') {
+      if (this.gameState === 'victory') {
+        this.restartGame();
+      } else {
+        this.resetLevel();
+      }
+      return;
+    }
+
+    if (this.gameState !== 'playing') return;
 
     if (code === 'KeyE') {
       this.handleEKeyInteraction();

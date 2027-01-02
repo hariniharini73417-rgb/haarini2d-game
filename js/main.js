@@ -154,6 +154,7 @@ canvas.addEventListener('contextmenu', (event) => {
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => game.resetLevel());
+document.getElementById('btn-restart').addEventListener('click', () => game.restartGame());
 document.getElementById('btn-prev-level').addEventListener('click', () => game.prevLevel());
 document.getElementById('btn-next-level').addEventListener('click', () => game.nextLevel());
 

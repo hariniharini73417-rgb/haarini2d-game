@@ -79,7 +79,7 @@ export const LEVELS = [
     spawn: { x: 1, y: 2 },
     slagChannels: [
       { x: 4, y: 0 }, { x: 4, y: 1 },
-      { x: 3, y: 5 }, { x: 3, y: 6 }, { x: 3, y: 7 },
+      { x: 3, y: 5 }, { x: 3, y: 6 },
       { x: 7, y: 3 }, { x: 7, y: 4 },
       { x: 9, y: 6 }, { x: 10, y: 6 }, { x: 11, y: 6 },
     ],
