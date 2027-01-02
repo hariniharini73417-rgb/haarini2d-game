@@ -319,10 +319,10 @@ export class Renderer {
           this.drawWall(ctx);
           break;
         case COMPONENT.RING:
-          this.drawRing(ctx, isSynced || energizedTiles.has(`${item.x},${item.y}`), timeSec);
+          this.drawRing(ctx, isSynced || energizedTiles.has(`${item.x},${item.y}`), timeSec, item.tier || 1);
           break;
         case COMPONENT.GEAR:
-          this.drawGear(ctx, item.dir, timeSec, isSynced);
+          this.drawGear(ctx, item.dir, timeSec, isSynced, item.tier || 1, item.teeth || 8);
           break;
         case COMPONENT.INTERACTION_BOX:
           this.drawInteractionBox(ctx, puzzleState, timeSec, item.hasPuzzleSymbol);
@@ -449,18 +449,18 @@ export class Renderer {
     ctx.stroke();
   }
 
-  drawRing(ctx, energized, timeSec) {
+  drawRing(ctx, energized, timeSec, tier = 1) {
     const pulse = 0.8 + Math.sin(timeSec * 4) * 0.2;
 
     // Outer brass containment ring
     ctx.strokeStyle = energized ? '#38bdf8' : '#f59e0b';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = tier >= 3 ? 4 : 3.5;
     if (energized) {
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = tier >= 2 ? 15 : 12;
     }
     ctx.beginPath();
-    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.arc(0, 0, tier >= 3 ? 21 : 19, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner resonance ring
@@ -473,35 +473,56 @@ export class Renderer {
     ctx.arc(0, 0, 12, 0, Math.PI * 2);
     ctx.stroke();
 
+    if (tier >= 2) {
+      // Counter-rotating mid harmonic ring for Levels 2 & 3
+      ctx.save();
+      ctx.rotate(-timeSec * (energized ? 1.8 : 0.6));
+      ctx.strokeStyle = energized ? 'rgba(52, 211, 153, 0.85)' : 'rgba(251, 191, 36, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (tier >= 3) {
+      // Inner plasma core ring for Level 3
+      ctx.fillStyle = energized ? `rgba(56, 189, 248, ${0.45 * pulse})` : 'rgba(245, 158, 11, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Rotating alignment ticks
+    const tickCount = tier >= 3 ? 6 : tier === 2 ? 6 : 4;
     ctx.rotate(timeSec * (energized ? 1.4 : 0.4));
     ctx.strokeStyle = energized ? '#e0f2fe' : '#fbbf24';
     ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      ctx.rotate(Math.PI / 2);
+    for (let i = 0; i < tickCount; i++) {
+      ctx.rotate((Math.PI * 2) / tickCount);
       ctx.beginPath();
       ctx.moveTo(15, 0);
-      ctx.lineTo(22, 0);
+      ctx.lineTo(tier >= 3 ? 24 : 22, 0);
       ctx.stroke();
     }
   }
 
-  drawGear(ctx, dir, timeSec, isSynced = false) {
+  drawGear(ctx, dir, timeSec, isSynced = false, tier = 1, teeth = 8) {
     const spinRate = isSynced ? 1.8 : 0.7;
     const spin = (dir % 2 === 0 ? 1 : -1) * timeSec * spinRate;
-    const teeth = 8;
-    const outerR = 23;
-    const innerR = 17;
+    const outerR = tier >= 3 ? 25 : 23;
+    const innerR = tier >= 3 ? 19 : 17;
 
     ctx.rotate(spin);
 
     // Gear teeth silhouette
-    ctx.fillStyle = isSynced ? '#0f766e' : '#b45309';
+    ctx.fillStyle = isSynced ? '#0f766e' : tier >= 3 ? '#9a3412' : '#b45309';
     ctx.strokeStyle = isSynced ? '#34d399' : '#fbbf24';
     ctx.lineWidth = 1.6;
     if (isSynced) {
       ctx.shadowColor = '#34d399';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = tier >= 2 ? 13 : 10;
     }
     ctx.beginPath();
     for (let i = 0; i < teeth; i++) {
@@ -522,17 +543,48 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    if (tier >= 2) {
+      // Spoked cutout rim for Levels 2 & 3
+      ctx.fillStyle = '#181210';
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR - 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      const spokes = tier >= 3 ? 4 : 3;
+      ctx.strokeStyle = isSynced ? '#34d399' : '#d97706';
+      ctx.lineWidth = 2.5;
+      for (let s = 0; s < spokes; s++) {
+        const angle = (s / spokes) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(angle) * (innerR - 2), Math.sin(angle) * (innerR - 2));
+        ctx.stroke();
+      }
+    }
 
     // Inner steel hub
     ctx.fillStyle = '#29211d';
     ctx.strokeStyle = '#a68b78';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.arc(0, 0, tier >= 3 ? 10 : 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#fbbf24';
+    if (tier >= 3) {
+      // Planetary hub rivets for Level 3
+      ctx.fillStyle = isSynced ? '#34d399' : '#ffd166';
+      for (let r = 0; r < 4; r++) {
+        const ra = (r / 4) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ra) * 6, Math.sin(ra) * 6, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = isSynced ? '#34d399' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, 3, 0, Math.PI * 2);
     ctx.fill();

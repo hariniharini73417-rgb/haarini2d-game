@@ -54,10 +54,11 @@ export const LEVELS = [
       { x: 4, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 7, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
       // Puzzle rings, foundry gears & exact-center interaction box (384, 256)
-      { x: 6, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
-      { x: 6, y: 5, type: COMPONENT.RING, dir: 0, locked: true },
-      { x: 2, y: 6, type: COMPONENT.GEAR, dir: 0, locked: true },
-      { x: 9, y: 6, type: COMPONENT.GEAR, dir: 1, locked: true },
+      { x: 6, y: 1, type: COMPONENT.RING, dir: 0, locked: true, tier: 2 },
+      { x: 6, y: 5, type: COMPONENT.RING, dir: 0, locked: true, tier: 2 },
+      { x: 2, y: 6, type: COMPONENT.GEAR, dir: 0, locked: true, tier: 2, teeth: 10 },
+      { x: 9, y: 6, type: COMPONENT.GEAR, dir: 1, locked: true, tier: 2, teeth: 10 },
+      { x: 4, y: 2, type: COMPONENT.GEAR, dir: 1, locked: true, tier: 2, teeth: 8 },
       { x: 5.5, y: 3.5, type: COMPONENT.INTERACTION_BOX, dir: 0, locked: true, hasPuzzleSymbol: true },
     ],
     initial: [
@@ -91,11 +92,14 @@ export const LEVELS = [
       { x: 7, y: 6, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 3, type: COMPONENT.WALL, dir: 0, locked: true },
       { x: 9, y: 4, type: COMPONENT.WALL, dir: 0, locked: true },
-      // Puzzle rings, foundry gears & end-of-level interaction box
-      { x: 5, y: 3, type: COMPONENT.RING, dir: 0, locked: true },
-      { x: 8, y: 1, type: COMPONENT.RING, dir: 0, locked: true },
-      { x: 2, y: 4, type: COMPONENT.GEAR, dir: 0, locked: true },
-      { x: 8, y: 5, type: COMPONENT.GEAR, dir: 1, locked: true },
+      // Progressive Level 3 rings, compound gears & end-of-level interaction box
+      { x: 5, y: 3, type: COMPONENT.RING, dir: 0, locked: true, tier: 3 },
+      { x: 8, y: 1, type: COMPONENT.RING, dir: 0, locked: true, tier: 3 },
+      { x: 2, y: 2, type: COMPONENT.RING, dir: 0, locked: true, tier: 3 },
+      { x: 2, y: 4, type: COMPONENT.GEAR, dir: 0, locked: true, tier: 3, teeth: 12 },
+      { x: 8, y: 5, type: COMPONENT.GEAR, dir: 1, locked: true, tier: 3, teeth: 12 },
+      { x: 6, y: 2, type: COMPONENT.GEAR, dir: 0, locked: true, tier: 3, teeth: 10 },
+      { x: 10, y: 4, type: COMPONENT.GEAR, dir: 1, locked: true, tier: 3, teeth: 12 },
       { x: 10, y: 2, type: COMPONENT.INTERACTION_BOX, dir: 0, locked: true, hasPuzzleSymbol: true },
     ],
     initial: [
